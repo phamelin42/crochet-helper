@@ -34,7 +34,7 @@ test('en-tête et pied de page lient la recherche, le pied lie aussi les favoris
     expect(hrefs, chemin).toContain(fr ? FAVORIS.fr : FAVORIS.en);
     const nav = page.getByRole('navigation', { name: fr ? 'Principale' : 'Main' });
     await expect(
-      nav.getByRole('link', { name: fr ? 'Trouver un patron' : 'Find a pattern', exact: true }),
+      nav.getByRole('link', { name: fr ? 'Chercher' : 'Search', exact: true }),
     ).toBeVisible();
     await expect(nav.getByRole('link')).toHaveCount(4);
   }

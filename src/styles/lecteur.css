@@ -191,12 +191,16 @@ main {
   }
   .nav {
     --nav-inset: calc(var(--gutter) * 0.5);
-    padding-inline: var(--space-4);
+    padding-inline: var(--space-3);
     padding-block: var(--space-2);
     /* Marque et trois boutons sur une ligne, dès 375 px. */
     column-gap: var(--space-2);
     row-gap: var(--space-2);
     margin-top: var(--space-2);
+  }
+  /* Quatre liens (dont la recherche, fiche 64) tiennent sur 390 px sans défiler. */
+  .nav .nav-links a {
+    padding-inline: var(--space-2);
   }
   .nav-discord {
     display: none;

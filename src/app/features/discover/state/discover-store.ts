@@ -20,14 +20,11 @@ function bucket(n: number): string {
   return n === 0 ? '0' : n < 10 ? '1-9' : n < 20 ? '10-19' : '20+';
 }
 
-const sansVignette = (carte: RavelryCard): RavelryCard => {
-  const { vignette: _v, ...reste } = carte;
-  return reste;
-};
-const sansPhotos = (fiche: RavelryDetail): RavelryDetail => {
-  const { photos: _p, ...reste } = fiche;
-  return reste;
-};
+/** Retire une clé (et non la met à `undefined`) : la forme est celle d'une réponse sans photo. */
+const sans = <T extends object>(objet: T, cle: string): T =>
+  Object.fromEntries(Object.entries(objet).filter(([k]) => k !== cle)) as T;
+const sansVignette = (carte: RavelryCard): RavelryCard => sans(carte, 'vignette');
+const sansPhotos = (fiche: RavelryDetail): RavelryDetail => sans(fiche, 'photos');
 
 /**
  * État de la recherche et de la fiche. Vit à la racine : en revenant d'une fiche

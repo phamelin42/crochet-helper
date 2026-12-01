@@ -17,6 +17,7 @@ import {
 } from '../../core/platform/display-prefs.service';
 import { WakeLockService } from '../../core/platform/wake-lock.service';
 import { RavelryAccess } from '../../core/ravelry/ravelry-access';
+import { RAVELRY_CLIENT_ID_TOKEN } from '../../core/ravelry/ravelry-connection-config';
 import { RavelrySession } from '../../core/ravelry/ravelry-session.service';
 import { SeoService } from '../../core/seo/seo.service';
 import { SITE_NAME } from '../../core/seo/site';
@@ -174,8 +175,12 @@ export default class SettingsPage {
 
   protected readonly c = COPY[this.locale];
   protected readonly cc = CONNECT_COPY[this.locale];
-  /** La section Ravelry n'existe que si l'interrupteur de la recherche est allumé (ADR-004). */
-  protected readonly ravelryOn = inject(RavelryAccess).enabled;
+  /**
+   * La section Ravelry n'existe que si la recherche est allumée (ADR-004) ET la connexion
+   * possible : sans identifiant OAuth, un bouton de connexion promettrait l'impossible (fiche 64).
+   */
+  protected readonly ravelryOn =
+    inject(RavelryAccess).enabled && inject(RAVELRY_CLIENT_ID_TOKEN) !== '';
   protected readonly session = inject(RavelrySession);
   private readonly router = inject(Router);
   protected readonly busy = signal(false);

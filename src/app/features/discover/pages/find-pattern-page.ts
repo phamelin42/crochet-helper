@@ -129,12 +129,13 @@ const ID = /^[1-9]\d{0,9}$/;
           @if (store.status() === 'ok' && store.patrons().length) {
             <h2>{{ c.resultsFor(store.q()) }}</h2>
             <ul class="discover-grid">
-              @for (patron of store.patrons(); track patron.id) {
+              @for (patron of store.cards(); track patron.id) {
                 <li>
                   <fil-pattern-card
+                    [showMedia]="store.photosAllowed()"
                     [name]="patron.nom"
                     [designer]="patron.designer ? c.by(patron.designer) : ''"
-                    [thumbnail]="patron.vignette"
+                    [thumbnail]="patron.vignette ?? null"
                     [tag]="c.free"
                     [link]="i18n.link('findPattern')"
                     [queryParams]="cardParams(patron.id)"

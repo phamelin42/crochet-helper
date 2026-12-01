@@ -154,7 +154,7 @@ export const DISCOVER_COPY: Record<Locale, DiscoverCopy> = {
     favDescription: 'Les patrons mis de côté sur cet appareil.',
     favH1: 'Mes favoris',
     favIntro:
-      'Les patrons mis de côté sont gardés sur cet appareil, sans compte. Ils s’affichent même sans connexion ; leurs photos reviennent avec le réseau.',
+      'Les patrons mis de côté sont gardés sur cet appareil, sans compte. Ils s’affichent même hors ligne ; leurs photos ne se montrent que si vous êtes connectée à Ravelry.',
     favEmpty: 'Aucun favori pour l’instant.',
     favSearch: 'Rechercher un patron',
     favLoading: 'Chargement de vos favoris…',
@@ -248,7 +248,7 @@ export const DISCOVER_COPY: Record<Locale, DiscoverCopy> = {
     favDescription: 'The patterns you saved on this device.',
     favH1: 'My favourites',
     favIntro:
-      'Saved patterns are kept on this device, no account needed. They show even without a connection; their photos come back with the network.',
+      'Saved patterns are kept on this device, no account needed. They show even offline; their photos only show when you are signed in with Ravelry.',
     favEmpty: 'No favourites yet.',
     favSearch: 'Find a pattern',
     favLoading: 'Loading your favourites…',

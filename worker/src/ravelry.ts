@@ -24,7 +24,8 @@ export interface CartePatron {
   id: number;
   nom: string;
   designer: string;
-  vignette: string | null;
+  /** Absent (et non `null`) sans jeton de lectrice : les photos sont le contenu d'autrui. */
+  vignette?: string | null;
   lien: string;
 }
 
@@ -39,7 +40,8 @@ export interface Fiche {
   nom: string;
   designer: string;
   description: string;
-  photos: string[];
+  /** Absent sans jeton de lectrice, comme `vignette`. */
+  photos?: string[];
   craft: string | null;
   poidsFil: string | null;
   difficulte: number | null;
@@ -151,8 +153,12 @@ export function texteBrut(html: string): string {
     .trim();
 }
 
-/** Réponse de recherche → cartes. `patterns`, `paginator` : à confirmer (doc non lue) ; `paginator` est dans la doc lue. */
-export function reduireListe(brut: unknown): Liste | null {
+/**
+ * Réponse de recherche → cartes. `patterns`, `paginator` : à confirmer (doc non lue) ; `paginator` est dans la doc lue.
+ * `avecPhotos` : faux par défaut. Ravelry (01/12/2026) réserve les photos de patrons à ses
+ * utilisateurs : sans jeton, aucune clé de photo n'est construite, il n'y a rien à masquer ensuite.
+ */
+export function reduireListe(brut: unknown, avecPhotos = false): Liste | null {
   const r = objet(brut);
   if (r === null || !Array.isArray(r['patterns'])) return null;
   const pag = r['paginator'] === undefined ? {} : objet(r['paginator']);
@@ -172,7 +178,7 @@ export function reduireListe(brut: unknown): Liste | null {
       id,
       nom,
       designer: nomDesigner(p),
-      vignette: photoDe(p['first_photo']),
+      ...(avecPhotos ? { vignette: photoDe(p['first_photo']) } : {}),
       lien,
     });
     if (patrons.length >= MAX_CARTES) break;
@@ -191,8 +197,8 @@ function nomOuTexte(v: unknown): string | null {
   return texte(v, MAX_COURT) ?? texte(objet(v)?.['name'], MAX_COURT);
 }
 
-/** Réponse de fiche → champs utiles. `pattern`, `notes`, `notes_html`, `photos`, etc. : à confirmer (doc non lue). */
-export function reduireFiche(brut: unknown): Fiche | null {
+/** Réponse de fiche → champs utiles. `pattern`, `notes`, `notes_html`, `photos`, etc. : à confirmer (doc non lue). `avecPhotos` : voir `reduireListe`. */
+export function reduireFiche(brut: unknown, avecPhotos = false): Fiche | null {
   const p = objet(objet(brut)?.['pattern']);
   if (p === null || p['free'] !== true) return null;
   const id = p['id'];
@@ -204,7 +210,7 @@ export function reduireFiche(brut: unknown): Fiche | null {
   const notes =
     texte(p['notes'], MAX_DESCRIPTION * 2) ?? texte(p['notes_html'], MAX_DESCRIPTION * 2);
   const photos: string[] = [];
-  if (Array.isArray(p['photos'])) {
+  if (avecPhotos && Array.isArray(p['photos'])) {
     for (const ph of p['photos']) {
       const u = photoDe(ph);
       if (u !== null && !photos.includes(u)) photos.push(u);
@@ -217,7 +223,7 @@ export function reduireFiche(brut: unknown): Fiche | null {
     nom,
     designer: nomDesigner(p),
     description: notes === null ? '' : texteBrut(notes).slice(0, MAX_DESCRIPTION),
-    photos,
+    ...(avecPhotos ? { photos } : {}),
     craft: nomOuTexte(p['craft']),
     poidsFil: nomOuTexte(p['yarn_weight']),
     difficulte: Number.isFinite(diff) && diff > 0 ? Math.round(diff * 10) / 10 : null,

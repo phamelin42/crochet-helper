@@ -366,8 +366,8 @@ describe('DiscoverStore avec la connexion Ravelry', () => {
     });
   });
 
-  it('se déconnecter vide résultats, fiche et ouvrages : rien du compte ne reste en mémoire', async () => {
-    const s = monter('ouvert');
+  it('mode compte : se déconnecter vide résultats, fiche et ouvrages : rien du compte ne reste en mémoire', async () => {
+    const s = monter('compte');
     await s.search('sapin', 'crochet');
     await s.openPattern(7);
     await s.openProjects(7);
@@ -387,5 +387,86 @@ describe('DiscoverStore avec la connexion Ravelry', () => {
     await s.search('sapin', 'crochet');
     TestBed.tick();
     expect(s.patrons()).not.toEqual([]);
+  });
+
+  // --- Photos : réservées aux lectrices connectées (fiche 64) ------------------------
+
+  describe('photos (ouvert sans photos)', () => {
+    const PHOTO = 'https://images4-g.ravelrycache.com/a.jpg';
+    const avecPhotos = (ids: number[]): RavelryResult<RavelrySearch> => ({
+      ok: true,
+      data: {
+        patrons: ids.map((id) => ({ ...carte(id), vignette: PHOTO })),
+        page: 1,
+        pages: 1,
+      },
+    });
+
+    it('connectée : les cartes et la fiche gardent leurs photos', async () => {
+      const s = monter('ouvert');
+      search.mockResolvedValue(avecPhotos([1, 2]));
+      pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
+      await s.search('sapin', 'crochet');
+      await s.openPattern(7);
+      expect(s.cards().map((c) => c.vignette)).toEqual([PHOTO, PHOTO]);
+      expect(s.photos()).toEqual([PHOTO]);
+    });
+
+    it('sans connexion, même si le Worker laisse passer des URL : aucune photo exposée', async () => {
+      const s = monter('ouvert', null);
+      search.mockResolvedValue(avecPhotos([1, 2]));
+      pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
+      await s.search('sapin', 'crochet');
+      await s.openPattern(7);
+      expect(s.cards().map((c) => c.vignette ?? null)).toEqual([null, null]);
+      expect(s.photos()).toEqual([]);
+    });
+
+    it('une carte dont la photo est null reste une carte, connectée ou non', async () => {
+      const s = monter('ouvert');
+      await s.search('sapin', 'crochet');
+      expect(s.cards()).toHaveLength(2);
+      expect(s.cards()[0].vignette ?? null).toBeNull();
+    });
+
+    it('déconnexion en mode ouvert : résultats et fiche restent, sans photo ; la galerie se vide', async () => {
+      const s = monter('ouvert');
+      search.mockResolvedValue(avecPhotos([1, 2]));
+      pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
+      await s.search('sapin', 'crochet');
+      await s.openPattern(7);
+      await s.openProjects(7);
+      TestBed.tick();
+      connected.set(false);
+      TestBed.tick();
+      expect(s.status()).toBe('ok');
+      expect(s.patrons().map((p) => p.id)).toEqual([1, 2]);
+      expect(JSON.stringify(s.patrons())).not.toContain('ravelrycache');
+      expect(s.detail()?.nom).toBe('Sapin');
+      expect(JSON.stringify(s.detail())).not.toContain('ravelrycache');
+      expect(s.cards().map((c) => c.vignette ?? null)).toEqual([null, null]);
+      expect(s.photos()).toEqual([]);
+      expect(s.projects()).toEqual([]);
+      expect(s.projectsStatus()).toBe('idle');
+    });
+
+    it('session expirée (401 sans renouvellement possible) : la demande est rejouée sans jeton, sans photo', async () => {
+      const s = monter('ouvert');
+      search.mockResolvedValueOnce(REFUS_SESSION);
+      refreshAfterRejection.mockResolvedValueOnce(null);
+      await s.search('sapin', 'crochet');
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(search.mock.calls[1][2]).toBeNull();
+      expect(s.status()).toBe('ok');
+    });
+
+    it('session expirée sur la galerie : elle reste réservée, pas de rejeu sans jeton', async () => {
+      const s = monter('ouvert');
+      projects.mockResolvedValueOnce(REFUS_SESSION);
+      refreshAfterRejection.mockResolvedValueOnce(null);
+      await s.openProjects(7);
+      expect(projects).toHaveBeenCalledTimes(1);
+      expect(s.projectsStatus()).toBe('error');
+    });
   });
 });

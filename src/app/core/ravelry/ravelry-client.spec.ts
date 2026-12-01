@@ -87,6 +87,29 @@ describe('searchPatterns', () => {
   });
 });
 
+describe('réponse sans photos (sans jeton de lectrice, fiche 64)', () => {
+  it('une liste sans clé « vignette » est acceptée telle quelle', async () => {
+    const sans = {
+      ...LISTE,
+      patrons: LISTE.patrons.map(({ vignette: _v, ...carte }) => carte),
+    };
+    simuler(Response.json(sans));
+    const r = await searchPatterns(BASE, { q: 'a', craft: 'crochet', page: 1 });
+    expect(r).toEqual({ ok: true, data: sans });
+  });
+
+  it('une fiche sans clé « photos » est acceptée telle quelle', async () => {
+    const { photos: _p, ...sans } = FICHE;
+    simuler(Response.json(sans));
+    expect(await getPattern(BASE, 1)).toEqual({ ok: true, data: sans });
+  });
+
+  it('une clé « photos » qui n’est pas une liste reste refusée', async () => {
+    simuler(Response.json({ ...FICHE, photos: 'https://x.example/a.jpg' }));
+    expect((await getPattern(BASE, 1)).ok).toBe(false);
+  });
+});
+
 describe('getPattern', () => {
   it('lit la fiche', async () => {
     const f = simuler(Response.json(FICHE));

@@ -18,8 +18,9 @@ export const RAVELRY_CLIENT_ID =
 
 /**
  * `compte` : recherche et fiche réservées aux lectrices connectées à leur compte
- * Ravelry (licence de l'API, ADR-004). `ouvert` : seulement si Ravelry l'accepte
- * par écrit ; la connexion ne sert alors qu'à la galerie. Tout ce qui n'est pas
+ * Ravelry (licence de l'API, ADR-004). `ouvert` : « ouvert sans photos » (réponse de
+ * Ravelry du 01/12/2026) : recherche et fiche pour toutes, mais les photos (cartes,
+ * fiche, galerie) seulement pour une lectrice connectée. Tout ce qui n'est pas
  * `ouvert` vaut `compte`.
  */
 export type RavelryMode = 'ouvert' | 'compte';

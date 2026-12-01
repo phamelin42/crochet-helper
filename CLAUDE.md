@@ -221,6 +221,9 @@ Chacun a été livré une fois puis corrigé. Vérifie-les avant de rendre une f
 - **Un garde-fou non branché ne garde rien.** Tout test ou contrôle créé pour
   empêcher une régression (axe, reflow, budget…) tourne dans la CI ou dans
   `npm run verify`, sinon il n'est jamais relancé.
+- **Un simulateur de service dans un e2e applique les mêmes règles que le vrai** : celui
+  du Worker Ravelry renvoyait des photos sans jeton alors que le Worker les retire
+  (fiche 64). Le test passait sur un comportement que la production n'a pas.
 - **Un événement de mesure se déclare deux fois** : dans `AnalyticsEvent`
   (`core/analytics`) et dans `EVENEMENTS` (`tools/umami.mjs`), sinon il est
   collecté mais n'apparaît dans aucun rapport. `tools/evenements.test.mjs` le

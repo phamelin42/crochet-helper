@@ -1,9 +1,7 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, effect, inject, input, untracked } from '@angular/core';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { RavelrySession } from '../../../core/ravelry/ravelry-session.service';
 import { Button } from '../../../shared/ui/button/button';
-import { RavelryConnection } from '../../../shared/ui/ravelry-connection/ravelry-connection';
 import { CONNECT_COPY } from '../data/connect-copy';
 import { DISCOVER_COPY } from '../data/discover-copy';
 import { DiscoverStore } from '../state/discover-store';
@@ -11,27 +9,16 @@ import { DiscoverStore } from '../state/discover-store';
 /**
  * « Ouvrages réalisés avec ce patron » : photos et lien vers chaque projet sur
  * Ravelry, rien d'autre (ni nom, ni notes). Contenus d'utilisateurs de Ravelry :
- * visible seulement pour une lectrice connectée, quel que soit le mode d'accès.
+ * visible seulement pour une lectrice connectée, quel que soit le mode d'accès. Sans connexion,
+ * la section n'existe pas : la phrase et le bouton de connexion sont ceux de `PhotosPrompt`.
  */
 @Component({
   selector: 'fil-pattern-projects',
-  imports: [Button, RavelryConnection],
+  imports: [Button],
   template: `
-    <section class="discover-projects" aria-labelledby="projects-title">
-      <h2 id="projects-title">{{ c.galleryTitle }}</h2>
-      @if (!session.loaded()) {
-        <p role="status">{{ c.checking }}</p>
-      } @else if (!session.connected()) {
-        <fil-ravelry-connection
-          [connectLabel]="c.galleryLogin"
-          [busyLabel]="c.connecting"
-          [connectedLabel]="c.connected"
-          [disconnectLabel]="c.disconnect"
-          [busy]="busy()"
-          [message]="failed() ? c.unavailable : ''"
-          (connect)="connect()"
-        />
-      } @else {
+    @if (session.connected()) {
+      <section class="discover-projects" aria-labelledby="projects-title">
+        <h2 id="projects-title">{{ c.galleryTitle }}</h2>
         @switch (store.projectsStatus()) {
           @case ('loading') {
             <p role="status">{{ c.galleryLoading }}</p>
@@ -79,8 +66,8 @@ import { DiscoverStore } from '../state/discover-store';
             }
           }
         }
-      }
-    </section>
+      </section>
+    }
   `,
 })
 export class PatternProjects {
@@ -91,9 +78,6 @@ export class PatternProjects {
   readonly id = input.required<number>();
   protected readonly c = CONNECT_COPY[this.i18n.locale()];
   protected readonly d = DISCOVER_COPY[this.i18n.locale()];
-  private readonly router = inject(Router);
-  protected readonly busy = signal(false);
-  protected readonly failed = signal(false);
 
   constructor() {
     effect(() => {
@@ -102,16 +86,6 @@ export class PatternProjects {
       if (!this.session.loaded() || !this.session.connected()) return;
       untracked(() => void this.store.openProjects(id));
     });
-  }
-
-  protected async connect(): Promise<void> {
-    this.busy.set(true);
-    this.failed.set(false);
-    // Le retour ramène à cette fiche, galerie comprise.
-    if (!(await this.session.begin(this.router.url))) {
-      this.busy.set(false);
-      this.failed.set(true);
-    }
   }
 
   protected load(): void {

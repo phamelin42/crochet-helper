@@ -85,7 +85,7 @@ describe('urlFiche', () => {
 
 describe('reduireListe', () => {
   it('ne garde que les patrons gratuits, avec nos seuls champs', () => {
-    const r = reduireListe(LISTE);
+    const r = reduireListe(LISTE, true);
     expect(r).toEqual({
       patrons: [
         {
@@ -159,7 +159,7 @@ describe('texteBrut', () => {
 
 describe('reduireFiche', () => {
   it('réduit aux champs utiles, description en texte brut, liens et photos filtrés', () => {
-    const f = reduireFiche(FICHE);
+    const f = reduireFiche(FICHE, true);
     expect(f).not.toBeNull();
     expect(f?.description).toBe('Un sapin & ses boules.\n\nRang 1 :\n6 ms');
     expect(f?.photos).toEqual(['https://images4-g.ravelrycache.com/uploads/a/medium.jpg']);
@@ -211,15 +211,18 @@ describe('reduireFiche', () => {
     const photos = Array.from({ length: 30 }, (_, i) => ({
       medium_url: `https://images4-g.ravelrycache.com/uploads/${i}/m.jpg`,
     }));
-    const f = reduireFiche({
-      pattern: {
-        ...FICHE.pattern,
-        photos,
-        notes: 'x'.repeat(50_000),
-        download_location: { url: 'http://pas-https.example/x.pdf' },
-        url: 'javascript:alert(1)',
+    const f = reduireFiche(
+      {
+        pattern: {
+          ...FICHE.pattern,
+          photos,
+          notes: 'x'.repeat(50_000),
+          download_location: { url: 'http://pas-https.example/x.pdf' },
+          url: 'javascript:alert(1)',
+        },
       },
-    });
+      true,
+    );
     expect(f?.photos).toHaveLength(12);
     expect(f?.description.length).toBeLessThanOrEqual(8000);
     expect(f?.telechargement).toBeNull();
@@ -227,9 +230,12 @@ describe('reduireFiche', () => {
   });
 
   it('accepte des champs absents', () => {
-    const f = reduireFiche({
-      pattern: { id: 5, name: 'Nu', permalink: 'nu', free: true },
-    });
+    const f = reduireFiche(
+      {
+        pattern: { id: 5, name: 'Nu', permalink: 'nu', free: true },
+      },
+      true,
+    );
     expect(f).toMatchObject({
       designer: '',
       description: '',

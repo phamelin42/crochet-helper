@@ -359,6 +359,7 @@ const ETATS = {
     await seConnecter(page);
     await page.getByRole('link', { name: 'Petit sapin au crochet' }).click();
     await expect(page.locator('.projects-grid img')).toHaveCount(3);
+    await expect(page.locator('.gallery-main')).toBeVisible();
   },
   'recherche connectée': async (page: Page) => {
     await simulerCompte(page);

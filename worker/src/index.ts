@@ -38,7 +38,11 @@ export interface Env {
   RAVELRY_OAUTH_SECRET?: string;
   /** Adresses de retour acceptées, séparées par des virgules ; comparaison exacte. */
   RAVELRY_REDIRECT_URIS?: string;
-  /** `ouvert` : recherche sans connexion ; toute autre valeur, absente comprise : `compte`. */
+  /**
+   * `ouvert` : recherche et fiche sans connexion, **sans aucune photo** (réponse de Ravelry du
+   * 01/12/2026) ; les photos et la galerie exigent un jeton. Toute autre valeur, absente
+   * comprise : `compte`.
+   */
   RAVELRY_ACCES?: string;
 }
 

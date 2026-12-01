@@ -4,7 +4,8 @@ export interface RavelryCard {
   readonly id: number;
   readonly nom: string;
   readonly designer: string;
-  readonly vignette: string | null;
+  /** Absente sans connexion : le Worker ne donne aucune photo à qui n'est pas connectée (fiche 64). */
+  readonly vignette?: string | null;
   /** Page du patron sur Ravelry. */
   readonly lien: string;
 }
@@ -21,7 +22,8 @@ export interface RavelryDetail {
   readonly designer: string;
   /** Texte brut : à rendre par segments, jamais comme HTML. */
   readonly description: string;
-  readonly photos: readonly string[];
+  /** Absentes sans connexion, comme `vignette`. */
+  readonly photos?: readonly string[];
   readonly craft: string | null;
   readonly poidsFil: string | null;
   readonly difficulte: number | null;

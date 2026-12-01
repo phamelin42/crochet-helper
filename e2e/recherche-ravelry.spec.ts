@@ -1,6 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
-import { FICHE_101, IMAGE, PDF_URL, WORKER, simulerCompte, simulerWorker } from './ravelry-simule';
+import {
+  FICHE_101,
+  IMAGE,
+  PATRONS_PAGE_1,
+  PDF_URL,
+  WORKER,
+  simulerCompte,
+  simulerWorker,
+} from './ravelry-simule';
 
 /**
  * Recherche de patrons gratuits (fiche 61, ADR-004), sur le build dont
@@ -59,10 +67,9 @@ test('recherche, fiche, favori, liste hors ligne, retrait confirmé', async ({ p
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(3);
   await expect(page.getByRole('status').first()).toContainText('3 free patterns shown.');
   await expect(page.getByText('Free', { exact: true })).toHaveCount(3);
-  // La vignette porte le nom du patron pour alt, avec ses dimensions.
-  const vignette = page.getByAltText('Petit sapin au crochet').first();
-  await expect(vignette).toHaveAttribute('loading', 'lazy');
-  await expect(vignette).toHaveAttribute('width', '240');
+  // Sans connexion à Ravelry : aucune image, aucune place vide réservée, aucune requête de photo.
+  await expect(page.locator('.pattern-card-media')).toHaveCount(0);
+  await expect(page.locator('.discover-grid img')).toHaveCount(0);
   expect(worker.appels.filter((a) => a.includes('/recherche'))).toHaveLength(1);
 
   // Fiche : attribution, créatrice, description en texte brut (jamais du HTML).
@@ -75,11 +82,19 @@ test('recherche, fiche, favori, liste hors ligne, retrait confirmé', async ({ p
   await expect(description).toContainText('<b>en amigurumi</b>');
   await expect(page.locator('.discover-detail b')).toHaveCount(0);
   await expect(page.getByText('DK', { exact: true })).toBeVisible();
+  // La fiche non plus n'a pas de photo : une phrase et le bouton de connexion à la place.
+  await expect(page.locator('.gallery')).toHaveCount(0);
+  await expect(page.getByText('Sign in with Ravelry to see the photos')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Connect with Ravelry', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('main img')).toHaveCount(0);
+  expect(worker.images).toEqual([]);
   await expect(page.getByRole('link', { name: /See on Ravelry/ })).toHaveAttribute(
     'rel',
     'noopener noreferrer',
   );
-  await expect(page.getByRole('button', { name: /Photo 2 of 3/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Photo \d of/ })).toHaveCount(0);
 
   // Favori : libellé qui change, état annoncé, écriture confirmée.
   await page.getByRole('button', { name: EN.ajouter, exact: true }).click();
@@ -94,7 +109,7 @@ test('recherche, fiche, favori, liste hors ligne, retrait confirmé', async ({ p
   expect(worker.appels.filter((a) => a.includes('/recherche'))).toHaveLength(1);
 
   // Mes favoris : liste lue d'IndexedDB, même sans réseau.
-  await page.getByRole('link', { name: 'My favourites' }).click();
+  await page.locator('#main').getByRole('link', { name: 'My favourites' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My favourites');
   await expect(page.getByRole('link', { name: 'Petit sapin au crochet' })).toBeVisible();
   // Hors ligne : ni le Worker ni les photos ne répondent, la liste vient d'IndexedDB.
@@ -103,9 +118,9 @@ test('recherche, fiche, favori, liste hors ligne, retrait confirmé', async ({ p
   await page.reload();
   await page.locator('fil-root[data-ready]').waitFor({ state: 'attached' });
   await expect(page.getByRole('link', { name: 'Petit sapin au crochet' })).toBeVisible();
-  // Vignette absente : un espace réservé tient la place, aucun trou.
-  await expect(page.locator('.pattern-card-placeholder')).toHaveCount(1);
-  await expect(page.locator('.pattern-card-media img')).toHaveCount(0);
+  // Sans connexion, la carte n'a pas d'image et ne réserve aucune place pour elle.
+  await expect(page.locator('.pattern-card-media')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(0);
 
   // Retrait : confirmation d'abord, « Annuler » ne retire rien.
   await page
@@ -322,31 +337,76 @@ test('l’écran de fin propose de chercher un autre patron quand la recherche e
 
 /* ——— mode « ouvert » (fiche 62) : la connexion ne sert qu'à la galerie ——— */
 
-test('mode ouvert : recherche et fiche sans connexion, la galerie propose de se connecter', async ({
+test('mode ouvert sans photos : tout sans connexion, photos et galerie après connexion', async ({
   page,
 }) => {
   const compte = await simulerCompte(page, 'ouvert');
   await ouvrir(page, `${EN.recherche}?q=christmas+tree&craft=crochet`);
-  // Aucun écran de connexion, aucun jeton : comme au lot 5.
+  // Aucun écran de connexion, aucun jeton, aucune photo.
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(3);
   await expect(page.getByRole('heading', { name: 'Connect with Ravelry' })).toHaveCount(0);
   await expect(page.getByText('Connected to Ravelry')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(0);
   expect(compte.autorisations.every((a) => a === null)).toBe(true);
 
   await page.getByRole('link', { name: 'Petit sapin au crochet' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Petit sapin au crochet');
-  await expect(page.locator('.projects-grid img')).toHaveCount(0);
+  await expect(page.locator('main img')).toHaveCount(0);
+  await expect(page.locator('.projects-grid')).toHaveCount(0);
   expect(compte.appels.some((a) => a.includes('/projets'))).toBe(false);
+  expect(compte.images).toEqual([]);
 
-  const connecter = page.getByRole('button', {
-    name: 'Connect to see projects made with this pattern',
-    exact: true,
-  });
-  await connecter.click();
-  // Retour sur la même fiche, avec la galerie.
+  await page.getByRole('button', { name: 'Connect with Ravelry', exact: true }).click();
+  // Retour sur la même fiche : photos de la fiche et galerie.
   await expect(page.getByText('Connected to Ravelry')).toBeVisible();
+  await expect(page.locator('.gallery-main')).toBeVisible();
   await expect(page.locator('.projects-grid img')).toHaveCount(3);
+  await expect(page.getByText('Sign in with Ravelry to see the photos')).toHaveCount(0);
   await expect(page).toHaveURL(/id=101/);
+
+  // Les cartes retrouvent leurs vignettes, avec leurs dimensions fixes.
+  await page.getByRole('link', { name: /Back to results/ }).click();
+  const vignette = page.getByAltText('Petit sapin au crochet').first();
+  await expect(vignette).toHaveAttribute('width', '240');
+  await expect(vignette).toHaveAttribute('loading', 'lazy');
+});
+
+test('même si le Worker laissait passer des adresses de photos, aucune image n’est rendue sans connexion', async ({
+  page,
+}) => {
+  const worker = await simulerWorker(page);
+  // Un Worker fautif : photos dans la liste et dans la fiche.
+  await page.route(`${WORKER}/recherche**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ patrons: PATRONS_PAGE_1, page: 1, pages: 1 }),
+    }),
+  );
+  await page.route(`${WORKER}/patron/101`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(FICHE_101),
+    }),
+  );
+  await ouvrir(page, `${EN.recherche}?q=christmas+tree&craft=crochet`);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveCount(3);
+  await expect(page.locator('main img')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Petit sapin au crochet' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Petit sapin au crochet');
+  await expect(page.locator('main img')).toHaveCount(0);
+  expect(worker.images).toEqual([]);
+});
+
+test('sans photo : le pré-rendu de la recherche ne contient aucune image', async ({ request }) => {
+  for (const chemin of ['/find-a-pattern', '/fr/trouver-un-patron']) {
+    const html = await (await request.get(chemin)).text();
+    expect(html, chemin).not.toContain('ravelrycache');
+    expect(html, chemin).not.toMatch(/<main[\s\S]*<img/);
+  }
 });
 
 /* ——— accessibilité, reflow, cibles ——— */
@@ -387,7 +447,7 @@ const ETATS = {
   'fiche d’un patron': async (page: Page) => {
     await ouvrir(page, `${EN.recherche}?id=101`);
     await expect(page.getByRole('button', { name: EN.ajouter, exact: true })).toBeVisible();
-    await expect(page.locator('.gallery-main')).toBeVisible();
+    await expect(page.getByText('Sign in with Ravelry to see the photos')).toBeVisible();
   },
   'Mes favoris vide': async (page: Page) => {
     await ouvrir(page, EN.favoris);

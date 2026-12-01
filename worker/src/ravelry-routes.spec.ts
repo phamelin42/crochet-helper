@@ -650,3 +650,76 @@ describe('GET /ravelry/patron/:id/projets (galerie)', () => {
     expect(fetchSimule).toHaveBeenCalledTimes(3);
   });
 });
+
+// Ravelry, 01/12/2026 : les photos de patrons sont le contenu d'autrui, réservé à ses utilisateurs.
+describe('photos : jamais sans jeton de lectrice (fiche 64)', () => {
+  const PHOTO = (n: string) => ({
+    small_url: `https://images4-g.ravelrycache.com/uploads/${n}/small.jpg`,
+    medium_url: `https://images4-g.ravelrycache.com/uploads/${n}/medium.jpg`,
+    square_url: `https://images4-g.ravelrycache.com/uploads/${n}/square.jpg`,
+  });
+  // Une photo partout où l'API sait en mettre, y compris chez la créatrice.
+  const LISTE_PHOTOS = {
+    patterns: [
+      {
+        id: 1,
+        name: 'Sapin',
+        permalink: 'sapin',
+        free: true,
+        first_photo: PHOTO('a'),
+        pattern_author: { name: 'Cam', photo: PHOTO('b'), first_photo: PHOTO('c') },
+        designer: { name: 'Cam', photo: PHOTO('d') },
+        photos: [PHOTO('e')],
+      },
+      { id: 2, name: 'Sans image', permalink: 'sans-image', free: true, first_photo: null },
+    ],
+    paginator: { page: 1, page_count: 1 },
+  };
+  const FICHE_PHOTOS = {
+    pattern: {
+      id: 1,
+      name: 'Sapin',
+      permalink: 'sapin',
+      free: true,
+      notes: 'Texte',
+      first_photo: PHOTO('a'),
+      photos: [PHOTO('e'), PHOTO('f')],
+      pattern_author: { name: 'Cam', photo: PHOTO('b') },
+      printings: [{ photo: PHOTO('g') }],
+    },
+  };
+  const ROUTES = [
+    ['recherche', '/ravelry/recherche?q=a&craft=crochet', LISTE_PHOTOS],
+    ['fiche', '/ravelry/patron/1', FICHE_PHOTOS],
+  ] as const;
+
+  it.each(ROUTES)('sans jeton, %s : aucune photo dans la réponse', async (_n, chemin, amont) => {
+    const { deps } = monter(() => Response.json(amont));
+    const r = await traiter(get(chemin), ENV, deps);
+    expect(r.status).toBe(200);
+    const texte = JSON.stringify(await r.json());
+    expect(texte).not.toContain('ravelrycache');
+    expect(texte).not.toContain('photo');
+    expect(texte).not.toContain('vignette');
+  });
+
+  it.each(ROUTES)('avec jeton, %s : les photos restent', async (_n, chemin, amont) => {
+    const { deps } = monter(() => Response.json(amont));
+    const r = await traiter(getAvec(chemin, BEARER), ENV, deps);
+    expect(JSON.stringify(await r.json())).toContain('ravelrycache');
+  });
+
+  it('une carte sans photo reste servie, sans jeton comme avec', async () => {
+    const { deps } = monter(() => Response.json(LISTE_PHOTOS));
+    const r = await traiter(get('/ravelry/recherche?q=a&craft=crochet'), ENV, deps);
+    const corps = (await r.json()) as { patrons: { id: number }[] };
+    expect(corps.patrons.map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it('la galerie reste refusée sans jeton, mode ouvert', async () => {
+    const { deps, fetchSimule } = monter();
+    const r = await traiter(get('/ravelry/patron/1/projets'), ENV, deps);
+    expect(r.status).toBe(403);
+    expect(fetchSimule).not.toHaveBeenCalled();
+  });
+});

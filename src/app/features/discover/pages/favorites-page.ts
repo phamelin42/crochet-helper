@@ -4,6 +4,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { DEFAULT_LOCALE, Locale } from '../../../core/i18n/locale';
 import { ROUTE_PATHS } from '../../../core/i18n/route-paths';
 import { RavelryAccess } from '../../../core/ravelry/ravelry-access';
+import { RavelrySession } from '../../../core/ravelry/ravelry-session.service';
 import { SeoService } from '../../../core/seo/seo.service';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
@@ -15,8 +16,9 @@ import { FavoritesStore } from '../state/favorites-store';
 
 /**
  * « Mes favoris » : les patrons mis de côté sur l'appareil. La liste vient
- * d'IndexedDB, donc s'affiche sans réseau ; une vignette absente laisse un
- * espace réservé. Toute suppression passe par une confirmation. Cachée, comme
+ * d'IndexedDB, donc s'affiche sans réseau. Les vignettes sont des photos de Ravelry :
+ * seulement pour une lectrice connectée (sans elle, la carte n'a pas d'image) ; une vignette
+ * absente laisse sinon un espace réservé. Toute suppression passe par une confirmation. Cachée, comme
  * la recherche, tant que l'interrupteur est éteint.
  */
 @Component({
@@ -49,6 +51,7 @@ import { FavoritesStore } from '../state/favorites-store';
               @for (favorite of store.sorted(); track favorite.id) {
                 <li>
                   <fil-pattern-card
+                    [showMedia]="session.connected()"
                     [name]="favorite.name"
                     [designer]="favorite.designer ? c.by(favorite.designer) : ''"
                     [thumbnail]="favorite.thumbnail"
@@ -117,6 +120,7 @@ export default class FavoritesPage {
   protected readonly i18n = inject(I18nService);
   protected readonly store = inject(FavoritesStore);
   protected readonly enabled = inject(RavelryAccess).enabled;
+  protected readonly session = inject(RavelrySession);
   private readonly route = inject(ActivatedRoute);
   private readonly seo = inject(SeoService);
 
@@ -138,7 +142,10 @@ export default class FavoritesPage {
       noIndex: true,
     });
     // IndexedDB n'existe pas au pré-rendu : la liste est un îlot du navigateur.
-    afterNextRender(() => void this.store.load());
+    afterNextRender(() => {
+      void this.store.load();
+      void this.session.load();
+    });
   }
 
   protected askRemove(favorite: Favorite): void {

@@ -46,9 +46,25 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
+/**
+ * Comme le Worker réel (fiche 64) : sans jeton de lectrice, la réponse ne porte aucune clé de
+ * photo (`vignette`, `photos`) ; avec un jeton, elle est inchangée.
+ */
+export function sansPhotos<T>(corps: T): T {
+  const copie = JSON.parse(JSON.stringify(corps)) as Record<string, unknown>;
+  delete copie['photos'];
+  if (Array.isArray(copie['patrons'])) {
+    for (const p of copie['patrons'] as Record<string, unknown>[]) delete p['vignette'];
+  }
+  delete copie['vignette'];
+  return copie as T;
+}
+
 export interface Simulation {
   /** Adresses du Worker demandées, dans l'ordre. */
   readonly appels: string[];
+  /** Adresses d'images de Ravelry réellement demandées par le navigateur. */
+  readonly images: string[];
   /** Remplace la réponse à la prochaine demande de recherche (une fois). */
   prochaineRecherche(
     reponse: { status: number; corps: unknown; entetes?: Record<string, string> } | 'reseau',
@@ -66,6 +82,7 @@ function json(route: Route, corps: unknown, status = 200, entetes: Record<string
 
 export async function simulerWorker(page: Page): Promise<Simulation> {
   const appels: string[] = [];
+  const images: string[] = [];
   let forcee: Parameters<Simulation['prochaineRecherche']>[0] | null = null;
 
   await page.route(`${WORKER}/**`, async (route) => {
@@ -80,21 +97,21 @@ export async function simulerWorker(page: Page): Promise<Simulation> {
       const q = url.searchParams.get('q') ?? '';
       const p = Number(url.searchParams.get('page') ?? 1);
       if (q === 'zzzz') return json(route, { patrons: [], page: 1, pages: 1 });
-      return json(route, {
-        patrons: p === 1 ? PATRONS_PAGE_1 : PATRONS_PAGE_2,
-        page: p,
-        pages: 2,
-      });
+      return json(
+        route,
+        sansPhotos({ patrons: p === 1 ? PATRONS_PAGE_1 : PATRONS_PAGE_2, page: p, pages: 2 }),
+      );
     }
     const id = Number(url.pathname.split('/').pop());
-    if (id === 101) return json(route, FICHE_101);
+    if (id === 101) return json(route, sansPhotos(FICHE_101));
     if (id === 999) return json(route, { raison: 'introuvable' }, 404);
-    return json(route, { ...FICHE_101, ...carte(id, `Patron ${id}`), photos: [] });
+    return json(route, sansPhotos({ ...FICHE_101, ...carte(id, `Patron ${id}`), photos: [] }));
   });
   // Photos de Ravelry et source du patron : jamais de vrai réseau.
-  await page.route(`${IMAGE}/**`, (route) =>
-    route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }),
-  );
+  await page.route(`${IMAGE}/**`, (route) => {
+    images.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
+  });
   // Contexte, pas page : la source s'ouvre dans un nouvel onglet.
   await page.context().route(PDF_URL, (route) =>
     route.fulfill({
@@ -106,6 +123,7 @@ export async function simulerWorker(page: Page): Promise<Simulation> {
 
   return {
     appels,
+    images,
     prochaineRecherche: (reponse) => {
       forcee = reponse;
     },
@@ -131,6 +149,8 @@ export interface Compte {
   readonly appels: string[];
   /** En-tête Authorization de chaque appel de recherche, de fiche ou de galerie (`null` : absent). */
   readonly autorisations: (string | null)[];
+  /** Adresses d'images de Ravelry réellement demandées par le navigateur. */
+  readonly images: string[];
   /** Corps JSON reçus par les routes OAuth du Worker. */
   readonly corpsOauth: { chemin: string; corps: Record<string, string> }[];
   /** Paramètres de chaque demande d'autorisation reçue par « Ravelry ». */
@@ -155,6 +175,7 @@ export async function simulerCompte(
   const appels: string[] = [];
   const autorisations: (string | null)[] = [];
   const corpsOauth: Compte['corpsOauth'] = [];
+  const images: string[] = [];
   const demandes: URLSearchParams[] = [];
   let expire = false;
   let retour: 'ok' | 'state-falsifie' | 'refus' = 'ok';
@@ -216,13 +237,13 @@ export async function simulerCompte(
       return reponse(route, { raison: 'connexion-requise' }, 403);
     }
 
+    const photos = <T>(corps: T): T => (connectee ? corps : sansPhotos(corps));
     if (chemin === '/recherche') {
       const p = Number(url.searchParams.get('page') ?? 1);
-      return reponse(route, {
-        patrons: p === 1 ? PATRONS_PAGE_1 : PATRONS_PAGE_2,
-        page: p,
-        pages: 2,
-      });
+      return reponse(
+        route,
+        photos({ patrons: p === 1 ? PATRONS_PAGE_1 : PATRONS_PAGE_2, page: p, pages: 2 }),
+      );
     }
     const projets = /^\/patron\/(\d+)\/projets$/.exec(chemin);
     if (projets) {
@@ -237,7 +258,7 @@ export async function simulerCompte(
     const id = Number(chemin.split('/').pop());
     return reponse(
       route,
-      id === 101 ? FICHE_101 : { ...FICHE_101, ...carte(id, `Patron ${id}`), photos: [] },
+      photos(id === 101 ? FICHE_101 : { ...FICHE_101, ...carte(id, `Patron ${id}`), photos: [] }),
     );
   });
 
@@ -255,9 +276,10 @@ export async function simulerCompte(
     await route.fulfill({ status: 302, headers: { location: `${redirect}?${query}` } });
   });
 
-  await page.route(`${IMAGE}/**`, (route) =>
-    route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }),
-  );
+  await page.route(`${IMAGE}/**`, (route) => {
+    images.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
+  });
   await page.context().route(PDF_URL, (route) =>
     route.fulfill({
       status: 200,
@@ -269,6 +291,7 @@ export async function simulerCompte(
   return {
     appels,
     autorisations,
+    images,
     corpsOauth,
     autorisations_ravelry: demandes,
     expirer: () => {

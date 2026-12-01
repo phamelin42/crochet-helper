@@ -41,7 +41,7 @@ function carte(v: unknown): v is RavelryCard {
     texte(v['nom'], 200) &&
     v['nom'] !== '' &&
     texte(v['designer'], 100) &&
-    (v['vignette'] === null || https(v['vignette'])) &&
+    (v['vignette'] === undefined || v['vignette'] === null || https(v['vignette'])) &&
     lienRavelry(v['lien'])
   );
 }
@@ -64,9 +64,8 @@ function fiche(v: unknown): v is RavelryDetail {
     texte(v['nom'], 200) &&
     texte(v['designer'], 100) &&
     texte(v['description'], 8000) &&
-    Array.isArray(v['photos']) &&
-    v['photos'].length <= 12 &&
-    v['photos'].every(https) &&
+    (v['photos'] === undefined ||
+      (Array.isArray(v['photos']) && v['photos'].length <= 12 && v['photos'].every(https))) &&
     (v['craft'] === null || texte(v['craft'], 60)) &&
     (v['poidsFil'] === null || texte(v['poidsFil'], 60)) &&
     (v['difficulte'] === null || (typeof v['difficulte'] === 'number' && v['difficulte'] > 0)) &&

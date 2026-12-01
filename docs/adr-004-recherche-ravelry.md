@@ -1,7 +1,7 @@
 # ADR 004 — Rechercher des patrons gratuits sur Ravelry
 
-**Statut : Proposé — activation suspendue à l'accord de Ravelry.** Le code est
-livré derrière un interrupteur éteint (voir « Licence »). Troisième écart borné à la règle « aucun back-end », après la mesure
+**Statut : Accepté — activé le 01/12/2026, en mode « ouvert sans photos »** (voir
+« Réponse de Ravelry et activation »). Troisième écart borné à la règle « aucun back-end », après la mesure
 d'audience (ADR-001) et la mise en forme par IA (ADR-003).
 
 ## Problème
@@ -58,7 +58,7 @@ Le Worker expose `Retry-After` (CORS) pour que la page puisse le lire. Routes du
 ## Interrupteur
 
 `RAVELRY_URL` (`src/app/core/ravelry/ravelry-access.ts`) est la base des routes
-`/ravelry/…` du Worker. **Vide dans ce lot**, par un `define` d'`angular.json`
+`/ravelry/…` du Worker. **Vide dans le lot 5** (renseigné depuis la fiche 64), par un `define` d'`angular.json`
 (configuration `production`) : aucune page n'est liée et l'adresse directe
 affiche « bientôt disponible », sans appeler le Worker. Seul le lien « Chercher
 un autre patron » de l'écran de fin (chargé à la demande) existe déjà, et ne
@@ -153,8 +153,9 @@ Conséquences dans ce lot :
 
 ## Connexion Ravelry (OAuth 2.1)
 
-_Fiche 62. Le statut de l'ADR ne change pas : tout reste derrière l'interrupteur
-`FIL_RAVELRY_URL`, vide en production._
+_Fiche 62. Écrit avant l'activation de la fiche 64 : l'interrupteur
+`FIL_RAVELRY_URL` est désormais renseigné et le mode `ouvert` sans photos (voir
+« Réponse de Ravelry et activation »)._
 
 **Pourquoi.** La licence réserve l'affichage des contenus d'utilisateurs à « une
 interface alternative à Ravelry pour ses utilisateurs ». Phil écrit à Ravelry pour
@@ -231,6 +232,47 @@ chez nous. La mesure d'audience ne reçoit ni le terme, ni le nom, ni l'id d'un
 patron : seulement le métier, le nombre de résultats par tranche et des
 compteurs. La page de confidentialité le dit, en français et en anglais.
 
+## Réponse de Ravelry et activation (01/12/2026)
+
+Phil a écrit à Ravelry. Réponse écrite de Cass, équipe API, le 01/12/2026 :
+
+> This is fine with me but if you would like to show pattern photos, then you have
+> to be sure that you are only showing them to Ravelry users so you'd have to ask
+> people to authenticate with Ravelry (as that is someone else's content)
+
+**Décision de Phil** : la recherche et la fiche sont ouvertes à toutes, **sans
+aucune photo**. Les photos (vignettes des cartes, photos de la fiche, galerie
+« Ouvrages réalisés ») ne s'affichent qu'à une lectrice connectée à Ravelry.
+
+- **Mode `ouvert` = « ouvert sans photos »** (le nom est gardé, pas de troisième
+  mode). `compte` reste disponible et refuse tout sans jeton.
+- **Le Worker n'envoie aucune photo sans jeton.** Ce n'est pas un masquage à
+  l'écran : la réponse réduite de la recherche et de la fiche n'a, sans jeton, ni
+  `vignette` ni `photos` (clés absentes). Avec un jeton, rien ne change. La
+  galerie reste refusée sans jeton. Testé en boucle sur chaque route, avec et
+  sans jeton : la réponse sérialisée sans jeton ne contient ni `ravelrycache`
+  ni `photo`.
+- **Défense en profondeur dans l'app** : même si une adresse de photo arrivait,
+  `DiscoverStore` ne l'expose qu'avec une session ; les cartes n'ont alors ni
+  `<img>` ni place réservée, la fiche montre « Connectez-vous à Ravelry pour
+  voir les photos » avec le bouton de connexion, et les favoris n'affichent
+  leur vignette qu'à une lectrice connectée. Une déconnexion (ou un 401 sans
+  renouvellement possible) fait disparaître les photos ; en mode `ouvert`, la
+  recherche et la fiche restent, rejouées sans jeton.
+- **Connexion indisponible** (`FIL_RAVELRY_CLIENT_ID` vide : l'application OAuth
+  n'est pas encore enregistrée) : aucun bouton, aucune phrase qui promette une
+  connexion impossible, pas de section dans Réglages ; la page de retour dit
+  « pas disponible ».
+- **Mesure d'audience** : le script Umami est chargé avec
+  `data-exclude-search="true"`. L'adresse de la recherche porte le terme
+  (`?q=`) : sans cet attribut, il partirait dans chaque vue de page. Testé
+  (`analytics.service.spec.ts`).
+- **Activation** : `FIL_RAVELRY_URL` = le Worker `fil-ia`, `FIL_RAVELRY_ACCES` =
+  `'ouvert'` (`angular.json`, configuration `production`), `RAVELRY_ACCES = "ouvert"`
+  (`worker/wrangler.toml`). Liens : quatrième place de l'en-tête, pied de page
+  (recherche et favoris), bouton de l'écran de fin. Pages `noIndex`, hors du
+  sitemap. Pas d'onglet dans la barre du mode appli.
+
 ## Pour activer (Phil)
 
 1. Trancher : accord écrit de Ravelry, ou recherche réservée aux lectrices connectées (fiche 62). Puis coller les sections de
@@ -244,9 +286,10 @@ compteurs. La page de confidentialité le dit, en français et en anglais.
 l'application OAuth 2.1 chez Ravelry avec l'adresse de retour
 `https://patternreader.com/ravelry-callback` ; poser les secrets `RAVELRY_OAUTH_ID` et
 `RAVELRY_OAUTH_SECRET` sur le Worker ; renseigner `FIL_RAVELRY_CLIENT_ID` (public) dans
-`angular.json` (configuration `production`). `RAVELRY_ACCES` reste `compte` dans
-`wrangler.toml` tant que Ravelry n'a pas accepté l'ouverture par écrit ; alors seulement,
-`ouvert` ici et `FIL_RAVELRY_ACCES` dans `angular.json`.
+`angular.json` (configuration `production`) : c'est ce qui fait apparaître le bouton de
+connexion et les photos. `RAVELRY_ACCES = "ouvert"` et `FIL_RAVELRY_ACCES` sont posés
+depuis l'accord écrit de Ravelry du 01/12/2026 (voir plus haut) ; **redéployer le Worker**
+(`npx wrangler deploy` dans `worker/`) pour que les réponses sans photo soient en ligne.
 
 ## Pas décidé
 

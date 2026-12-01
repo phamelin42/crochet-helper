@@ -26,6 +26,7 @@ QUOTA_RAVELRY_JOUR = "120"
 # de bord Cloudflare, jamais ici. Adresses de retour acceptées : comparaison
 # exacte, séparées par des virgules.
 RAVELRY_REDIRECT_URIS = "https://patternreader.com/ravelry-callback"
-# « compte » : recherche et fiche refusées sans jeton de lectrice (403). À passer
-# à « ouvert » seulement si Ravelry l'accepte par écrit.
-RAVELRY_ACCES = "compte"
+# « ouvert » : recherche et fiche pour toutes, sans aucune photo sans jeton de
+# lectrice ; les photos et la galerie exigent la connexion (réponse écrite de
+# Ravelry du 01/12/2026, ADR-004). « compte » : tout refusé (403) sans jeton.
+RAVELRY_ACCES = "ouvert"

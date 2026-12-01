@@ -111,6 +111,14 @@ describe('AnalyticsService — chargement du traceur', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('traceur non chargé sur localhost'));
   });
 
+  it('le traceur ne reçoit jamais la query string : le terme cherché sur Ravelry (?q=) reste chez la lectrice', () => {
+    const service = setup(['localhost']);
+    service['loadScript']();
+    // `data-exclude-search` : Umami retire `?…` de l'adresse de chaque vue de page et de chaque
+    // événement (et du référent), sans quoi `/find-a-pattern?q=…` partirait avec le terme.
+    expect(tracker()!.getAttribute('data-exclude-search')).toBe('true');
+  });
+
   it('transmet, une fois le traceur chargé, les événements émis pendant son chargement', () => {
     const service = setup(['localhost']);
     service['loadScript']();

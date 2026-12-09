@@ -20,7 +20,7 @@ const MODES = ['pleine', 'complète'] as const;
 
 /** Un rang dont le corps fait exactement `n` signes. */
 function rang(n: number): string {
-  const filler = 'sc in each st around, '.repeat(20);
+  const filler = 'sc in each st around, '.repeat(40);
   return `Round 1: ${filler.slice(0, n).trimEnd()}`;
 }
 
@@ -95,10 +95,10 @@ for (const viewport of VIEWPORTS) {
       }
     }
 
-    test('page pleine, étape de 200 signes : l’étape défile dans son cadre, au clavier', async ({
+    test('page pleine, étape de 700 signes : l’étape défile dans son cadre, au clavier', async ({
       page,
     }) => {
-      await charger(page, rang(200), { taille: 'xl' });
+      await charger(page, rang(700), { taille: 'xl' });
       const etape = page.locator('.step-body');
 
       const { scrollable, tabindex } = await etape.evaluate((el) => ({
@@ -106,12 +106,50 @@ for (const viewport of VIEWPORTS) {
         tabindex: el.getAttribute('tabindex'),
       }));
 
-      expect(scrollable, 'A++ à 200 signes ne tient pas : la zone défile').toBe(true);
+      expect(scrollable, 'A++ à 700 signes ne tient pas : la zone défile').toBe(true);
       expect(tabindex).toBe('0');
       await etape.focus();
       await page.keyboard.press('PageDown');
       await expect.poll(() => etape.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      // Défilée jusqu'au bout : le fondu passe en haut, plus en bas.
+      await etape.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect(etape).toHaveClass(/more-above/);
+      await expect(etape).not.toHaveClass(/more-below/);
     });
+
+    /**
+     * L'étape occupe toute la largeur de son cadre et la barre de progression
+     * la suit : une étape courte restait étroite, sous une bande peinte à la
+     * couleur du fond de page. Sans débordement, aucun fondu.
+     */
+    for (const mode of MODES) {
+      test(`page ${mode}, étape courte : le texte prend toute la largeur, sans fondu`, async ({
+        page,
+      }) => {
+        await charger(page, rang(20), { mode });
+        // Une ligne seule n'a aucun texte caché : ni fondu, ni défilement d'une
+        // demi-ligne ou plus (la zone tactile des abréviations et les glyphes de
+        // la police de secours faisaient « déborder » toute étape).
+        await expect(page.locator('.step-body')).not.toHaveClass(/more-(above|below)/);
+        const { cadre, etape, barre, defile } = await page.evaluate(() => {
+          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          return {
+            cadre: box('.step-block'),
+            etape: box('.step-body'),
+            barre: box('.step-progress'),
+            defile: (() => {
+              const el = document.querySelector('.step-body')!;
+              const ligne = parseFloat(getComputedStyle(el).lineHeight);
+              return el.scrollHeight - el.clientHeight > ligne / 2;
+            })(),
+          };
+        });
+        expect(etape.width).toBeCloseTo(cadre.width, 0);
+        // Sous l'étape, seulement la barre et sa marge, puis la réserve du bas.
+        expect(barre.top - etape.bottom).toBeLessThanOrEqual(16);
+        expect(defile).toBe(false);
+      });
+    }
 
     /**
      * Une commande fait 48 px de côté au moins. Exemptés (WCAG 2.5.8) : un lien

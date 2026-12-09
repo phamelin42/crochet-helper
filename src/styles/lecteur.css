@@ -474,17 +474,51 @@ textarea.src-input {
 }
 .step-block > .step-body {
   /* Seule l'étape du lecteur défile : les outils réemploient `.step-body` pour
-     leurs résultats, sans zone à focaliser. */
+     leurs résultats, sans zone à focaliser. Elle prend toute la largeur du
+     cadre ; en hauteur, elle suit son texte (la barre de progression vient
+     juste dessous, l'espace libre sous la barre) et ne défile que si elle
+     dépasse le cadre. */
+  flex: 0 1 auto;
+  max-width: none;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Ombres de défilement : les dégradés « local » masquent les ombres quand
-     on est au bord, les ombres fixes n'apparaissent que s'il reste du texte. */
-  background:
-    linear-gradient(var(--color-bg), var(--color-bg)) top / 100% var(--space-5) no-repeat local,
-    linear-gradient(var(--color-bg), var(--color-bg)) bottom / 100% var(--space-5) no-repeat local,
-    linear-gradient(var(--scroll-shadow), transparent) top / 100% var(--space-5) no-repeat scroll,
-    linear-gradient(transparent, var(--scroll-shadow)) bottom / 100% var(--space-5) no-repeat scroll;
+  /* Les glyphes de la police dépassent d'un rien une ligne à 1,3 : sans cette
+     marge, toute étape « débordait » de 2 px et défilait sur une ligne. */
+  padding-block: 0.1em;
+}
+/* Même raison pour la zone tactile verticale d'une abréviation, qui
+   dépassait la ligne bien davantage et peignait une bande sous l'étape. À
+   cette taille de texte, la ligne seule offre déjà une cible assez haute. */
+.step-block > .step-body .abbr {
+  padding-block: 0;
+  margin-block: 0;
+}
+/* Il reste du texte hors du cadre : un fondu sur le bord concerné. Un masque
+   et non une ombre peinte, qui ne vaut que sur un fond connu (la carte de la
+   page complète a son propre dégradé). Seul l'alpha du masque compte. */
+.step-block > .step-body.more-below {
+  mask-image: linear-gradient(
+    to bottom,
+    var(--color-text-strong) calc(100% - var(--space-8)),
+    transparent
+  );
+}
+.step-block > .step-body.more-above {
+  mask-image: linear-gradient(
+    to top,
+    var(--color-text-strong) calc(100% - var(--space-8)),
+    transparent
+  );
+}
+.step-block > .step-body.more-above.more-below {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-text-strong) var(--space-8),
+    var(--color-text-strong) calc(100% - var(--space-8)),
+    transparent
+  );
 }
 .step-body.empty {
   font-size: var(--reader-step-sm);

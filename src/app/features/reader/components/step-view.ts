@@ -1,12 +1,16 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
+  Injector,
   Type,
   ViewContainerRef,
+  afterNextRender,
   computed,
   effect,
   inject,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { AnalyticsService } from '../../../core/analytics/analytics.service';
@@ -31,7 +35,10 @@ const TEXT_SIZES: readonly ReaderTextSize[] = ['base', 'lg', 'xl'];
  */
 @Component({
   selector: 'fil-step-view',
-  host: { '(document:keydown.escape)': 'leaveFocus($event)' },
+  host: {
+    '(document:keydown.escape)': 'leaveFocus($event)',
+    '(window:resize)': 'measureScroll()',
+  },
   imports: [Button, GlossaryText, Icon, ImageGallery, Segmented, ShareActions],
   template: `
     <!-- Réglages sur une ligne : pièces à gauche (défilent si nombreuses),
@@ -110,7 +117,16 @@ const TEXT_SIZES: readonly ReaderTextSize[] = ['base', 'lg', 'xl'];
         <!-- Le dessin et sa géométrie viennent à la demande : hors du premier affichage. -->
         <ng-container #chartHost />
       } @else {
-        <p class="step-body" tabindex="0" [class.empty]="!store.step()" aria-live="polite">
+        <p
+          #stepBody
+          class="step-body"
+          tabindex="0"
+          [class.empty]="!store.step()"
+          [class.more-above]="moreAbove()"
+          [class.more-below]="moreBelow()"
+          (scroll)="measureScroll()"
+          aria-live="polite"
+        >
           @if (store.step(); as step) {
             <fil-glossary-text [text]="step.body" />
           } @else {
@@ -228,12 +244,63 @@ export class StepView {
     () => Math.min(this.store.stitchIndex(), this.store.stitchTotal() - 1) + 1,
   );
   private readonly chartHost = viewChild('chartHost', { read: ViewContainerRef });
+  private readonly stepBody = viewChild<ElementRef<HTMLElement>>('stepBody');
+  private readonly injector = inject(Injector);
+  private resizeObserver: ResizeObserver | null = null;
+
+  /** Du texte reste caché au-dessus ou au-dessous du cadre : un fondu le dit.
+   *  Les anciennes ombres, peintes à la couleur du fond de page, dessinaient
+   *  des bandes sur la carte, qui a son propre fond. */
+  protected readonly moreAbove = signal(false);
+  protected readonly moreBelow = signal(false);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.resizeObserver?.disconnect());
     effect(() => {
       const host = this.chartHost();
       if (host) void this.mountChart(host);
     });
+    // Ce qui change la longueur ou la taille du texte change ce qui déborde.
+    effect(() => {
+      this.store.step();
+      this.prefs.textSize();
+      this.prefs.focus();
+      this.chartMode();
+      afterNextRender(() => this.watchOverflow(), { injector: this.injector });
+    });
+  }
+
+  /** Le texte change de hauteur après le premier rendu (police chargée,
+   *  cadre redimensionné) : on remesure à chaque changement de taille du cadre
+   *  ou de son contenu, pas seulement à l'affichage. */
+  private watchOverflow(): void {
+    this.measureScroll();
+    const el = this.stepBody()?.nativeElement;
+    if (typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver ??= new ResizeObserver(() => this.measureScroll());
+    this.resizeObserver.disconnect();
+    if (!el) return;
+    this.resizeObserver.observe(el);
+    for (const child of Array.from(el.children)) this.resizeObserver.observe(child);
+  }
+
+  protected measureScroll(): void {
+    const el = this.stepBody()?.nativeElement;
+    if (!el) {
+      this.moreAbove.set(false);
+      this.moreBelow.set(false);
+      return;
+    }
+    // Un fondu annonce du texte à lire, donc une demi-ligne au moins : tant que
+    // la police de secours est affichée, ses glyphes dépassent la ligne de
+    // quelques pixels, et le chargement de la vraie police ne change la taille
+    // d'aucune boîte que le ResizeObserver pourrait voir.
+    const lineHeight = parseFloat(
+      el.ownerDocument.defaultView?.getComputedStyle(el).lineHeight ?? '',
+    );
+    const seuil = Number.isFinite(lineHeight) ? lineHeight / 2 : 1;
+    this.moreAbove.set(el.scrollTop > seuil);
+    this.moreBelow.set(el.scrollHeight - el.clientHeight - el.scrollTop > seuil);
   }
 
   private async mountChart(host: ViewContainerRef): Promise<void> {

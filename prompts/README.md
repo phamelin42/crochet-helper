@@ -100,6 +100,7 @@ URL avant d'accumuler du référencement.
 | 62  | Connexion à Ravelry (OAuth 2.1)    | activation et rétention : recherche réservée aux connectées    |
 | 63  | Fixtures de test sans droits       | activation : le découpage se teste sur des textes sans droits  |
 | 64  | Activer la recherche Ravelry       | acquisition : recherche ouverte, photos aux connectées         |
+| 65  | Abréviations de crochet (articles) | acquisition : huit pages sans article, non indexées            |
 
 Les fiches 38 à 41 répondent à la demande de Phil du 30 septembre (mode page
 pleine comme l'application Filo, hors ligne mis en avant, Play Store ; pas

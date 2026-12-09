@@ -77,6 +77,7 @@ branche.
 | 62 — Connexion à Ravelry                | Terminée | —   | 2026-11-23 |
 | 63 — Fixtures de test sans droits       | Terminée | —   | 2026-11-27 |
 | 64 — Activer la recherche Ravelry       | Terminée | —   | 2026-12-01 |
+| 65 — Articles abréviations de crochet   | À faire  | —   | —          |
 
 ## États possibles
 

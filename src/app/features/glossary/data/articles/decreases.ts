@@ -1,6 +1,6 @@
 import { TermArticles } from './types';
 
-/** Trois diminutions de crochet : `sc2tog`, `dc2tog` et `dc3tog`. */
+/** Trois diminutions de crochet : `sc2tog`, `dc2tog` et `dc3tog`. */
 export const DECREASES: TermArticles = {
   sc2tog: {
     en: {

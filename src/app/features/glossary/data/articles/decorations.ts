@@ -1,6 +1,6 @@
 import { TermArticles } from './types';
 
-/** Trois décors de crochet : `picot`, `shell` (coquille) et `bobble`. */
+/** Trois décors de crochet : `picot`, `shell` (coquille) et `bobble`. */
 export const DECORATIONS: TermArticles = {
   picot: {
     en: {

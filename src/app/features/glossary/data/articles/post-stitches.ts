@@ -1,6 +1,6 @@
 import { TermArticles } from './types';
 
-/** Deux mailles en relief : `fpdc` (devant) et `bpdc` (derrière). */
+/** Deux mailles en relief : `fpdc` (devant) et `bpdc` (derrière). */
 export const POST_STITCHES: TermArticles = {
   fpdc: {
     en: {

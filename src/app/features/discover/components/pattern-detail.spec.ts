@@ -6,7 +6,10 @@ import { AnalyticsService } from '../../../core/analytics/analytics.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { RAVELRY_URL_TOKEN } from '../../../core/ravelry/ravelry-access';
 import { RAVELRY_CLIENT, RavelryClient } from '../../../core/ravelry/ravelry-client.token';
-import { RAVELRY_MODE_TOKEN } from '../../../core/ravelry/ravelry-connection-config';
+import {
+  RAVELRY_CLIENT_ID_TOKEN,
+  RAVELRY_MODE_TOKEN,
+} from '../../../core/ravelry/ravelry-connection-config';
 import { RavelrySession } from '../../../core/ravelry/ravelry-session.service';
 import { RAVELRY_START_KEY } from '../data/favorite.model';
 import { PatternDetail } from './pattern-detail';
@@ -130,21 +133,23 @@ describe('PatternDetail : ouvrages réalisés (fiche 62)', () => {
     lien: `https://www.ravelry.com/projects/u/o${n}`,
   });
 
-  async function monter(options: { connected: boolean; locale?: 'fr' | 'en' }) {
+  async function monter(options: { connected: boolean; locale?: 'fr' | 'en'; clientId?: string }) {
     TestBed.resetTestingModule();
+    const connected = signal(options.connected);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: RAVELRY_URL_TOKEN, useValue: 'https://fil-ia.example/ravelry' },
         { provide: RAVELRY_MODE_TOKEN, useValue: 'ouvert' },
+        { provide: RAVELRY_CLIENT_ID_TOKEN, useValue: options.clientId ?? 'client-id' },
         { provide: RAVELRY_CLIENT, useValue: { search: vi.fn(), pattern, projects } },
         { provide: AnalyticsService, useValue: { track: vi.fn() } },
         {
           provide: RavelrySession,
           useValue: {
             loaded: signal(true),
-            connected: signal(options.connected),
+            connected,
             expired: signal(false),
             farewell: signal(false),
             accessToken: async () => (options.connected ? 'at-1' : null),
@@ -166,7 +171,7 @@ describe('PatternDetail : ouvrages réalisés (fiche 62)', () => {
       fixture.detectChanges();
       await fixture.whenStable();
     }
-    return { fixture, el: fixture.nativeElement as HTMLElement };
+    return { fixture, el: fixture.nativeElement as HTMLElement, connected };
   }
 
   beforeEach(() => {
@@ -175,19 +180,65 @@ describe('PatternDetail : ouvrages réalisés (fiche 62)', () => {
     begin.mockClear();
   });
 
-  it('sans connexion : un bouton pour se connecter, aucune demande de galerie, aucune photo', async () => {
+  const PHOTO = 'https://images4-g.ravelrycache.com/a.jpg';
+  const phrase = (el: HTMLElement) =>
+    el.textContent?.includes('Sign in with Ravelry to see the photos');
+
+  it('sans connexion : une phrase et le bouton de connexion, ni galerie, ni demande, ni image distante', async () => {
+    pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
     const { el } = await monter({ connected: false });
-    expect(el.querySelector('#projects-title')?.textContent).toBe(
-      'Projects made with this pattern',
-    );
+    expect(phrase(el)).toBe(true);
     const bouton = [...el.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Connect to see projects made with this pattern'),
+      b.textContent?.includes('Connect with Ravelry'),
     );
     expect(bouton).toBeTruthy();
+    expect(el.querySelector('#projects-title')).toBeNull();
     expect(projects).not.toHaveBeenCalled();
-    expect(el.querySelectorAll('.projects-grid img')).toHaveLength(0);
+    // Défense en profondeur : une adresse arrivée malgré tout ne devient jamais une image.
+    expect(el.querySelectorAll('img')).toHaveLength(0);
+    expect(el.querySelector('.gallery')).toBeNull();
     bouton!.click();
     expect(begin).toHaveBeenCalledTimes(1);
+  });
+
+  it('sans connexion, en français : « Connectez-vous à Ravelry pour voir les photos »', async () => {
+    const { el } = await monter({ connected: false, locale: 'fr' });
+    expect(el.textContent).toContain('Connectez-vous à Ravelry pour voir les photos');
+  });
+
+  it('connexion indisponible (identifiant vide) : ni bouton ni phrase qui promet une connexion', async () => {
+    const { el } = await monter({ connected: false, clientId: '' });
+    expect(phrase(el)).toBeFalsy();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Ravelry'))).toBe(
+      false,
+    );
+    expect(el.querySelector('#projects-title')).toBeNull();
+    expect(el.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('connectée : les photos de la fiche s’affichent, plus de phrase', async () => {
+    pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
+    projects.mockResolvedValue({ ok: true, data: { projets: [], page: 1, pages: 1 } });
+    const { el } = await monter({ connected: true });
+    expect(el.querySelector('.gallery-main')?.getAttribute('src')).toBe(PHOTO);
+    expect(phrase(el)).toBeFalsy();
+  });
+
+  it('déconnexion pendant que la fiche est ouverte : les photos et la galerie disparaissent', async () => {
+    pattern.mockResolvedValue({ ok: true, data: { ...FICHE, photos: [PHOTO] } });
+    projects.mockResolvedValue({
+      ok: true,
+      data: { projets: [ouvrage(1)], page: 1, pages: 1 },
+    });
+    const { fixture, el, connected } = await monter({ connected: true });
+    expect(el.querySelectorAll('img').length).toBeGreaterThan(0);
+    connected.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('img')).toHaveLength(0);
+    expect(el.querySelector('#projects-title')).toBeNull();
+    expect(phrase(el)).toBe(true);
   });
 
   it('connectée : une photo avec son texte alternatif et un lien vers Ravelry par ouvrage', async () => {

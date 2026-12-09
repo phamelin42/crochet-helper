@@ -5,7 +5,10 @@ import { LocalizedPath } from '../../../core/i18n/route-paths';
 import { Locale } from '../../../core/i18n/locale';
 import { BrowserLocation } from '../../../core/platform/browser-location.service';
 import { RavelryAccess } from '../../../core/ravelry/ravelry-access';
-import { RAVELRY_CALLBACK_PATH } from '../../../core/ravelry/ravelry-connection-config';
+import {
+  RAVELRY_CALLBACK_PATH,
+  RAVELRY_CLIENT_ID_TOKEN,
+} from '../../../core/ravelry/ravelry-connection-config';
 import { RavelrySession } from '../../../core/ravelry/ravelry-session.service';
 import { SeoService } from '../../../core/seo/seo.service';
 import { Button } from '../../../shared/ui/button/button';
@@ -76,7 +79,9 @@ export default class RavelryCallbackPage {
   private readonly seo = inject(SeoService);
   private readonly session = inject(RavelrySession);
   private readonly location = inject(BrowserLocation);
-  private readonly enabled = inject(RavelryAccess).enabled;
+  /** Sans identifiant OAuth, aucune connexion n'a pu partir : rien à vérifier au retour. */
+  private readonly enabled =
+    inject(RavelryAccess).enabled && inject(RAVELRY_CLIENT_ID_TOKEN) !== '';
 
   protected readonly fr = CONNECT_COPY.fr;
   protected readonly en = CONNECT_COPY.en;

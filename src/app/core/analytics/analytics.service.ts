@@ -226,6 +226,8 @@ export class AnalyticsService {
       script.defer = true;
       script.src = `${this.origin}/script.js`;
       script.dataset['websiteId'] = ANALYTICS_SITE_ID;
+      // L'adresse de la recherche Ravelry porte le terme (`?q=`) ; la mesure n'en reçoit jamais.
+      script.dataset['excludeSearch'] = 'true';
       script.addEventListener('load', () => this.flush());
       script.addEventListener('error', () => {
         this.pending = null;

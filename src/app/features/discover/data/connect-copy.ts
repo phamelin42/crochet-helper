@@ -28,10 +28,10 @@ export interface ConnectCopy {
   readonly reconnect: string;
   readonly settingsTitle: string;
   readonly settingsIntro: string;
+  readonly photosPrompt: string;
   readonly galleryTitle: string;
   readonly galleryLoading: string;
   readonly galleryEmpty: string;
-  readonly galleryLogin: string;
   readonly galleryMore: string;
   readonly galleryMoreLoading: string;
   readonly galleryError: string;
@@ -76,11 +76,11 @@ export const CONNECT_COPY: Record<Locale, ConnectCopy> = {
     reconnect: 'Se reconnecter',
     settingsTitle: 'Ravelry',
     settingsIntro:
-      'La recherche de patrons passe par votre compte Ravelry, en lecture seule. Le jeton de connexion reste sur cet appareil.',
+      'Connectée à votre compte Ravelry, en lecture seule, vous voyez les photos des patrons et les ouvrages réalisés. Le jeton de connexion reste sur cet appareil.',
+    photosPrompt: 'Connectez-vous à Ravelry pour voir les photos',
     galleryTitle: 'Ouvrages réalisés avec ce patron',
     galleryLoading: 'Chargement des ouvrages…',
     galleryEmpty: 'Personne n’a encore partagé d’ouvrage.',
-    galleryLogin: 'Se connecter pour voir les ouvrages réalisés',
     galleryMore: 'Voir plus d’ouvrages',
     galleryMoreLoading: 'Chargement…',
     galleryError: 'Les ouvrages n’ont pas pu être chargés pour le moment.',
@@ -124,11 +124,11 @@ export const CONNECT_COPY: Record<Locale, ConnectCopy> = {
     reconnect: 'Reconnect',
     settingsTitle: 'Ravelry',
     settingsIntro:
-      'Pattern search goes through your Ravelry account, read-only. The connection token stays on this device.',
+      'Connected to your Ravelry account, read-only, you can see pattern photos and the projects made with them. The connection token stays on this device.',
+    photosPrompt: 'Sign in with Ravelry to see the photos',
     galleryTitle: 'Projects made with this pattern',
     galleryLoading: 'Loading projects…',
     galleryEmpty: 'Nobody has shared a project yet.',
-    galleryLogin: 'Connect to see projects made with this pattern',
     galleryMore: 'Show more projects',
     galleryMoreLoading: 'Loading…',
     galleryError: 'The projects could not be loaded right now.',

@@ -150,9 +150,9 @@ export async function traiterRavelry(requete: Request, env: Env, deps: Deps): Pr
 
   const reduit =
     route.type === 'recherche'
-      ? reduireListe(brut)
+      ? reduireListe(brut, jeton !== null)
       : route.type === 'fiche'
-        ? reduireFiche(brut)
+        ? reduireFiche(brut, jeton !== null)
         : reduireProjets(brut);
   if (reduit === null) {
     // Une fiche payante ou sans lien utilisable n'existe pas pour nous.

@@ -20,6 +20,12 @@ function bucket(n: number): string {
   return n === 0 ? '0' : n < 10 ? '1-9' : n < 20 ? '10-19' : '20+';
 }
 
+/** Retire une clé (et non la met à `undefined`) : la forme est celle d'une réponse sans photo. */
+const sans = <T extends object>(objet: T, cle: string): T =>
+  Object.fromEntries(Object.entries(objet).filter(([k]) => k !== cle)) as T;
+const sansVignette = (carte: RavelryCard): RavelryCard => sans(carte, 'vignette');
+const sansPhotos = (fiche: RavelryDetail): RavelryDetail => sans(fiche, 'photos');
+
 /**
  * État de la recherche et de la fiche. Vit à la racine : en revenant d'une fiche
  * (« Retour »), les résultats déjà chargés, « Voir plus » compris, sont encore là.
@@ -62,21 +68,53 @@ export class DiscoverStore {
     () => this.projectsStatus() === 'ok' && this.projectsPage() < this.projectsPages(),
   );
 
+  /**
+   * Les photos sont le contenu d'autrui : réservées à une lectrice connectée à Ravelry (réponse
+   * de Ravelry du 01/12/2026). Le Worker n'en envoie pas sans jeton ; ce filtre garde la règle
+   * même si une adresse de photo arrivait quand même, ou si la connexion s'éteint en cours de route.
+   */
+  readonly photosAllowed = computed(() => this.session.connected());
+  readonly cards = computed<readonly RavelryCard[]>(() =>
+    this.photosAllowed() ? this.patrons() : this.patrons().map(sansVignette),
+  );
+  readonly photos = computed<readonly string[]>(() =>
+    this.photosAllowed() ? (this.detail()?.photos ?? []) : [],
+  );
+
   constructor() {
-    // Une lectrice qui se déconnecte (ou dont la connexion expire) ne laisse rien derrière elle :
-    // résultats, fiche et ouvrages venaient de son compte.
+    // Une lectrice qui se déconnecte (ou dont la connexion expire) : en mode `compte`, résultats,
+    // fiche et ouvrages venaient de son compte et partent avec lui. En mode `ouvert`, ils sont
+    // publics : ils restent, sans photo, et la galerie se ferme.
     let wasConnected = false;
     effect(() => {
       const connected = this.session.connected();
-      if (wasConnected && !connected) untracked(() => this.reset());
+      if (wasConnected && !connected) {
+        untracked(() => (this.mode === 'compte' ? this.reset() : this.dropPhotos()));
+      }
       wasConnected = connected;
     });
+  }
+
+  private dropPhotos(): void {
+    this.patrons.update((list) => list.map(sansVignette));
+    this.detail.update((d) => (d === null ? d : sansPhotos(d)));
+    this.resetProjects();
+  }
+
+  private resetProjects(): void {
+    this.projectsTicket++;
+    this.projects.set([]);
+    this.projectsStatus.set('idle');
+    this.projectsError.set(null);
+    this.projectsMoreBusy.set(false);
+    this.projectsPage.set(0);
+    this.projectsPages.set(0);
+    this.projectsFor = null;
   }
 
   private reset(): void {
     this.ticket++;
     this.detailTicket++;
-    this.projectsTicket++;
     this.q.set('');
     this.patrons.set([]);
     this.status.set('idle');
@@ -89,13 +127,7 @@ export class DiscoverStore {
     this.detail.set(null);
     this.detailStatus.set('idle');
     this.detailError.set(null);
-    this.projects.set([]);
-    this.projectsStatus.set('idle');
-    this.projectsError.set(null);
-    this.projectsMoreBusy.set(false);
-    this.projectsPage.set(0);
-    this.projectsPages.set(0);
-    this.projectsFor = null;
+    this.resetProjects();
   }
 
   /**
@@ -114,9 +146,15 @@ export class DiscoverStore {
     const first = await run(token);
     if (token === null || first.ok || first.raison !== 'session-expiree') return first;
     const fresh = await this.session.refreshAfterRejection(token);
-    if (fresh === null) return first;
+    // Mode `ouvert` : la recherche et la fiche n'ont pas besoin de la connexion perdue ; on les
+    // rejoue sans jeton (donc sans photo) au lieu d'afficher une erreur. La galerie, elle, la garde.
+    const sansJeton = this.mode === 'ouvert' && !needsToken;
+    if (fresh === null) return sansJeton ? run(null) : first;
     const second = await run(fresh);
-    if (!second.ok && second.raison === 'session-expiree') await this.session.expire();
+    if (!second.ok && second.raison === 'session-expiree') {
+      await this.session.expire();
+      return sansJeton ? run(null) : second;
+    }
     return second;
   }
 

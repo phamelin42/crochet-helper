@@ -10,17 +10,19 @@ import { PatternOrigin, RAVELRY_START_KEY } from '../data/favorite.model';
 import { DiscoverStore } from '../state/discover-store';
 import { FavoritesStore } from '../state/favorites-store';
 import { PatternGallery } from './pattern-gallery';
+import { PhotosPrompt } from './photos-prompt';
 import { PatternProjects } from './pattern-projects';
 
 /**
- * Fiche d'un patron gratuit : photos, texte brut de description (rendu par
+ * Fiche d'un patron gratuit : photos (seulement pour une lectrice connectée, sinon une phrase
+ * et le bouton de connexion), texte brut de description (rendu par
  * paragraphes, jamais comme HTML), attribution, favori et « Commencer ce
  * patron ». Ravelry ne donne pas le texte des instructions : la lectrice dépose
  * le PDF ou colle le texte dans le lecteur (import guidé, ADR-004).
  */
 @Component({
   selector: 'fil-pattern-detail',
-  imports: [Button, FavoriteButton, PatternGallery, PatternProjects, RouterLink],
+  imports: [Button, FavoriteButton, PatternGallery, PatternProjects, PhotosPrompt, RouterLink],
   template: `
     <p>
       <a [routerLink]="backLink()" [queryParams]="backParams()">← {{ backLabel() }}</a>
@@ -46,8 +48,9 @@ import { PatternProjects } from './pattern-projects';
               <span class="tag tag-wakaba">{{ c.free }}</span>
             </p>
 
+            <fil-photos-prompt />
             <fil-pattern-gallery
-              [photos]="d.photos"
+              [photos]="store.photos()"
               [name]="d.nom"
               [groupLabel]="c.photosOf(d.nom)"
               [photoLabel]="photoLabel"
@@ -178,7 +181,7 @@ export class PatternDetail {
         id: String(d.id),
         name: d.nom,
         designer: d.designer,
-        thumbnail: d.photos[0] ?? null,
+        thumbnail: this.store.photos()[0] ?? null,
         permalink: d.lien,
       })
       .then((written) => {
@@ -199,7 +202,7 @@ export class PatternDetail {
       name: d.nom,
       designer: d.designer,
       permalink: d.lien,
-      photoUrl: d.photos[0] ?? null,
+      photoUrl: this.store.photos()[0] ?? null,
     };
     this.session.write(RAVELRY_START_KEY, JSON.stringify(origin));
     this.analytics.track('pattern_started');

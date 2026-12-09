@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserLocation } from '../../../core/platform/browser-location.service';
 import { RAVELRY_URL_TOKEN } from '../../../core/ravelry/ravelry-access';
+import { RAVELRY_CLIENT_ID_TOKEN } from '../../../core/ravelry/ravelry-connection-config';
 import { CompleteOutcome, RavelrySession } from '../../../core/ravelry/ravelry-session.service';
 import RavelryCallbackPage from './ravelry-callback-page';
 
@@ -16,13 +17,14 @@ describe('page de retour de Ravelry', () => {
   const navigateByUrl = vi.fn(async () => true);
   let adresse = RETOUR;
 
-  async function monter(url = 'https://fil-ia.example/ravelry') {
+  async function monter(url = 'https://fil-ia.example/ravelry', clientId = 'client-id') {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: PLATFORM_ID, useValue: 'browser' },
         { provide: RAVELRY_URL_TOKEN, useValue: url },
+        { provide: RAVELRY_CLIENT_ID_TOKEN, useValue: clientId },
         { provide: RavelrySession, useValue: { complete, begin } },
         {
           provide: BrowserLocation,
@@ -70,6 +72,15 @@ describe('page de retour de Ravelry', () => {
     expect(complete).toHaveBeenCalledWith(RETOUR);
     expect(el.innerHTML).not.toContain('code-secret');
     expect(el.innerHTML).not.toContain('state-secret');
+  });
+
+  it('connexion indisponible (identifiant vide) : « pas disponible », rien n’est vérifié ni échangé', async () => {
+    const { el } = await monter('https://fil-ia.example/ravelry', '');
+    expect(complete).not.toHaveBeenCalled();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      'Connecting to Ravelry is not available',
+    );
+    expect(el.querySelector('[role="alert"] button')).toBeNull();
   });
 
   it('une visite sans paramètre ne touche pas à l’adresse', async () => {

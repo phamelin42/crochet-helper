@@ -3,12 +3,13 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { PatternCard } from './pattern-card';
 
-function monter(thumbnail: string | null) {
+function monter(thumbnail: string | null, showMedia?: boolean) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture = TestBed.createComponent(PatternCard);
   fixture.componentRef.setInput('name', 'Petit sapin');
   fixture.componentRef.setInput('designer', 'par Camille');
   fixture.componentRef.setInput('thumbnail', thumbnail);
+  if (showMedia !== undefined) fixture.componentRef.setInput('showMedia', showMedia);
   fixture.componentRef.setInput('link', '/find-a-pattern');
   fixture.componentRef.setInput('queryParams', { id: '101' });
   fixture.componentRef.setInput('tag', 'Free');
@@ -31,6 +32,14 @@ describe('PatternCard', () => {
     const { el } = monter(vignette);
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('.pattern-card-placeholder')).not.toBeNull();
+  });
+
+  it('sans droit aux photos : ni image ni place vide, même si une adresse arrive', () => {
+    const { el } = monter('https://images4-g.ravelrycache.com/a.jpg', false);
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('.pattern-card-media')).toBeNull();
+    expect(el.querySelector('.pattern-card-placeholder')).toBeNull();
+    expect(el.querySelector('h3 a')?.textContent).toBe('Petit sapin');
   });
 
   it('une vignette qui ne se charge pas (hors ligne) devient l’espace réservé', () => {

@@ -36,6 +36,15 @@ const SLUGS = [
   'm1',
   'tbl',
   'magic-loop',
+  // Crochet : huit mailles et décors (fiche 65).
+  'sc2tog',
+  'dc2tog',
+  'dc3tog',
+  'fpdc',
+  'bpdc',
+  'picot',
+  'shell',
+  'bobble',
 ];
 /**
  * Abréviations ambiguës enrichies ensuite : article plus court (le geste est

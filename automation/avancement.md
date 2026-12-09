@@ -73,6 +73,11 @@ branche.
 | 58 — Découpage fidèle                   | Terminée | —   | 2026-11-11 |
 | 59 — Lisible à un mètre                 | Terminée | —   | 2026-11-12 |
 | 60 — Patron terminé et photo            | Terminée | —   | 2026-11-12 |
+| 61 — Rechercher un patron gratuit       | Terminée | —   | 2026-11-23 |
+| 62 — Connexion à Ravelry                | Terminée | —   | 2026-11-23 |
+| 63 — Fixtures de test sans droits       | Terminée | —   | 2026-11-27 |
+| 64 — Activer la recherche Ravelry       | Terminée | —   | 2026-12-01 |
+| 65 — Articles abréviations de crochet   | À faire  | —   | —          |
 
 ## États possibles
 

@@ -17,3 +17,16 @@ BUDGET_MOIS_USD = "7"
 QUOTA_JOUR = "3"
 ORIGINES = "https://patternreader.com"
 MAX_CARACTERES = "60000"
+# Recherche Ravelry (ADR-004) : requêtes par personne et par jour. Les secrets
+# RAVELRY_USER et RAVELRY_KEY (Basic, lecture seule) se posent dans le tableau
+# de bord Cloudflare, jamais ici.
+QUOTA_RAVELRY_JOUR = "120"
+# Connexion Ravelry (fiche 62, ADR-004). Les secrets RAVELRY_OAUTH_ID et
+# RAVELRY_OAUTH_SECRET (application OAuth 2.1 de Fil) se posent dans le tableau
+# de bord Cloudflare, jamais ici. Adresses de retour acceptées : comparaison
+# exacte, séparées par des virgules.
+RAVELRY_REDIRECT_URIS = "https://patternreader.com/ravelry-callback"
+# « ouvert » : recherche et fiche pour toutes, sans aucune photo sans jeton de
+# lectrice ; les photos et la galerie exigent la connexion (réponse écrite de
+# Ravelry du 01/12/2026, ADR-004). « compte » : tout refusé (403) sans jeton.
+RAVELRY_ACCES = "ouvert"

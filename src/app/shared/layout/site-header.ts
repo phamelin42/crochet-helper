@@ -1,6 +1,7 @@
 import { Component, EnvironmentInjector, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { RavelryAccess } from '../../core/ravelry/ravelry-access';
 import { DisplayPrefsService } from '../../core/platform/display-prefs.service';
 import { UpdateService } from '../../core/platform/update.service';
 import { WakeLockService } from '../../core/platform/wake-lock.service';
@@ -54,9 +55,18 @@ import { Icon } from '../ui/icon/icon';
       >
         {{ i18n.t('nav.glossary') }}
       </a>
-      <!-- Quatre liens au plus (fiche 59) : la quatrième place est celle de
-           « Rechercher », page qui n'existe pas encore. « Préparer un patron »
-           et « US ↔ UK » sont au pied de page. Pas de lien mort en attendant. -->
+      <!-- Quatre liens au plus (fiche 59) : la quatrième place est celle de la recherche,
+           liée tant que l'interrupteur Ravelry est renseigné (fiche 64). « Préparer un patron »
+           et « US ↔ UK » sont au pied de page. -->
+      @if (ravelry.enabled) {
+        <a
+          [routerLink]="i18n.link('findPattern')"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          {{ i18n.t('nav.find') }}
+        </a>
+      }
     </nav>
 
     <div class="tools">
@@ -133,6 +143,7 @@ import { Icon } from '../ui/icon/icon';
 })
 export class SiteHeader {
   protected readonly i18n = inject(I18nService);
+  protected readonly ravelry = inject(RavelryAccess);
   protected readonly wakeLock = inject(WakeLockService);
   protected readonly update = inject(UpdateService);
   protected readonly prefs = inject(DisplayPrefsService);

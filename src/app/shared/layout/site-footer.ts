@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { RavelryAccess } from '../../core/ravelry/ravelry-access';
 
 // En boucle plutôt qu'à plat : chaque lien de plus coûtait des octets au bundle initial.
 // Les clés sont celles de `ROUTE_PATHS` et de `footer.*` (mêmes noms).
@@ -25,6 +26,8 @@ const PROJECT = [
   'format',
   'converter',
 ] as const;
+// Recherche Ravelry (ADR-004) : liée tant que l'interrupteur est renseigné.
+const DISCOVER = ['findPattern', 'myFavorites'] as const;
 
 /**
  * Deux colonnes de maillage interne, écrites à plat : `site-footer.spec.ts`
@@ -64,9 +67,12 @@ const PROJECT = [
 export class SiteFooter {
   protected readonly i18n = inject(I18nService);
   protected readonly learn = LEARN;
-  protected readonly project = PROJECT;
+  protected readonly project: readonly ((typeof PROJECT)[number] | (typeof DISCOVER)[number])[] =
+    inject(RavelryAccess).enabled ? [...DISCOVER, ...PROJECT] : PROJECT;
 
-  protected label(key: (typeof LEARN)[number] | (typeof PROJECT)[number]): string {
+  protected label(
+    key: (typeof LEARN)[number] | (typeof PROJECT)[number] | (typeof DISCOVER)[number],
+  ): string {
     // Ces deux liens ont quitté l'en-tête (fiche 59) : leurs libellés restent ceux de `nav.*`.
     if (key === 'format') return this.i18n.t('nav.format');
     if (key === 'converter') return this.i18n.t('nav.converter');

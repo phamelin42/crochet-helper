@@ -72,6 +72,8 @@ function routesFor(locale: Locale): Routes {
         page('format', () => import('./features/format/format-page')),
         page('converter', () => import('./features/converter/converter-page')),
         page('projects', () => import('./features/reader/pages/projects-page')),
+        page('findPattern', () => import('./features/discover/pages/find-pattern-page')),
+        page('myFavorites', () => import('./features/discover/pages/favorites-page')),
         page('hookSizes', () => import('./features/tools/pages/hook-sizes-page')),
         page('needleSizes', () => import('./features/tools/pages/needle-sizes-page')),
         page('yarnWeights', () => import('./features/tools/pages/yarn-weights-page')),
@@ -106,6 +108,13 @@ export const routes: Routes = [
     path: 'design-system',
     loadComponent: styled(() => import('./features/design-system/design-system-page')),
     data: { locale: 'fr' },
+  },
+  // Retour de la connexion à Ravelry (fiche 62) : une seule adresse, celle que Ravelry a
+  // enregistrée, sans paire de langues (la langue vient du départ, gardé le temps de l'aller-retour).
+  {
+    path: 'ravelry-callback',
+    loadComponent: styled(() => import('./features/discover/pages/ravelry-callback-page')),
+    data: { locale: DEFAULT_LOCALE },
   },
   {
     path: '**',

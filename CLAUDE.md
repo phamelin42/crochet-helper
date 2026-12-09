@@ -26,10 +26,12 @@ aucune n'a pas sa place dans la table d'ordre.
    pointeur du projet actif), lecture d'image (`FileReader`). Le build produit
    des fichiers statiques (`outputMode: 'static'`). N'introduis ni serveur, ni
    appel réseau, ni clé d'API sans en discuter — ce serait un changement
-   d'architecture, pas une fonctionnalité. Deux exceptions, discutées et
-   bornées : la mesure d'audience (`docs/adr-001-mesure-audience.md`) et la
+   d'architecture, pas une fonctionnalité. Trois exceptions, discutées et
+   bornées : la mesure d'audience (`docs/adr-001-mesure-audience.md`), la
    mise en forme par IA, optionnelle, via le Worker de `worker/`
-   (`docs/adr-003-mise-en-forme-ia.md`).
+   (`docs/adr-003-mise-en-forme-ia.md`), et la recherche de patrons gratuits
+   sur Ravelry via ce même Worker, derrière un interrupteur
+   (`docs/adr-004-recherche-ravelry.md`).
 2. **Tout est pré-rendu.** Chaque route existe en HTML complet dans
    `dist/fil-patterns/browser`. Une page dont le contenu n'apparaît qu'après
    exécution du JavaScript est un bug de référencement. Le code qui touche au
@@ -219,6 +221,9 @@ Chacun a été livré une fois puis corrigé. Vérifie-les avant de rendre une f
 - **Un garde-fou non branché ne garde rien.** Tout test ou contrôle créé pour
   empêcher une régression (axe, reflow, budget…) tourne dans la CI ou dans
   `npm run verify`, sinon il n'est jamais relancé.
+- **Un simulateur de service dans un e2e applique les mêmes règles que le vrai** : celui
+  du Worker Ravelry renvoyait des photos sans jeton alors que le Worker les retire
+  (fiche 64). Le test passait sur un comportement que la production n'a pas.
 - **Un événement de mesure se déclare deux fois** : dans `AnalyticsEvent`
   (`core/analytics`) et dans `EVENEMENTS` (`tools/umami.mjs`), sinon il est
   collecté mais n'apparaît dans aucun rapport. `tools/evenements.test.mjs` le

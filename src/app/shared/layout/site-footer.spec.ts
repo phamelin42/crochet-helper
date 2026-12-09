@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ROUTE_PATHS, RouteName } from '../../core/i18n/route-paths';
+import { RAVELRY_URL_TOKEN } from '../../core/ravelry/ravelry-access';
 import { SiteFooter } from './site-footer';
 
 /**
@@ -16,8 +17,12 @@ import { SiteFooter } from './site-footer';
  */
 const EXEMPT: readonly RouteName[] = ['reader', 'projects', 'glossary'];
 
-function setup(locale: 'fr' | 'en') {
-  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+const WORKER = 'https://fil-ia.example/ravelry';
+
+function setup(locale: 'fr' | 'en', ravelryUrl = WORKER) {
+  TestBed.configureTestingModule({
+    providers: [provideRouter([]), { provide: RAVELRY_URL_TOKEN, useValue: ravelryUrl }],
+  });
   const i18n = TestBed.inject(I18nService);
   i18n.setLocale(locale);
   const fixture = TestBed.createComponent(SiteFooter);
@@ -39,6 +44,16 @@ describe('SiteFooter', () => {
       }
     });
   }
+
+  it.each(['fr', 'en'] as const)(
+    'ne lie ni la recherche Ravelry ni les favoris tant que l’interrupteur est éteint (%s)',
+    (locale) => {
+      const { host, i18n } = setup(locale, '');
+      const hrefs = [...host.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+      expect(hrefs).not.toContain(i18n.link('findPattern'));
+      expect(hrefs).not.toContain(i18n.link('myFavorites'));
+    },
+  );
 
   it("dit ce que l'outil fait des données, en une phrase", () => {
     const { host } = setup('fr');

@@ -1,4 +1,4 @@
-# 61 — Articles des abréviations de crochet restantes : `sc2tog`, `dc2tog`, `dc3tog`, `fpdc`, `bpdc`, `picot`, `shell`, `bobble`
+# 65 — Articles des abréviations de crochet restantes : `sc2tog`, `dc2tog`, `dc3tog`, `fpdc`, `bpdc`, `picot`, `shell`, `bobble`
 
 **Étape d'entonnoir servie : acquisition (« dc3tog meaning », « fpdc bpdc
 difference », « picot crochet », « shell stitch crochet » : des requêtes précises

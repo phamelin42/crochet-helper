@@ -118,31 +118,35 @@ for (const viewport of VIEWPORTS) {
     });
 
     /**
-     * L'étape occupe tout son cadre, en largeur comme en hauteur (barre de
-     * progression mise à part) : une étape courte flottait en haut d'un cadre
-     * vide, sous une bande peinte à la couleur du fond de page. Sans
-     * débordement, aucun fondu.
+     * L'étape occupe toute la largeur de son cadre et la barre de progression
+     * la suit : une étape courte restait étroite, sous une bande peinte à la
+     * couleur du fond de page. Sans débordement, aucun fondu.
      */
     for (const mode of MODES) {
-      test(`page ${mode}, étape courte : le texte remplit le cadre, sans fondu`, async ({
+      test(`page ${mode}, étape courte : le texte prend toute la largeur, sans fondu`, async ({
         page,
       }) => {
         await charger(page, rang(20), { mode });
-        const { cadre, etape, barre, classes } = await page.evaluate(() => {
+        const { cadre, etape, barre, classes, defile } = await page.evaluate(() => {
           const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
           return {
             cadre: box('.step-block'),
             etape: box('.step-body'),
             barre: box('.step-progress'),
             classes: document.querySelector('.step-body')!.className,
+            defile: (() => {
+              const el = document.querySelector('.step-body')!;
+              return el.scrollHeight > el.clientHeight + 1;
+            })(),
           };
         });
         expect(etape.width).toBeCloseTo(cadre.width, 0);
-        expect(etape.top).toBeCloseTo(cadre.top, 0);
         // Sous l'étape, seulement la barre et sa marge, puis la réserve du bas.
         expect(barre.top - etape.bottom).toBeLessThanOrEqual(16);
-        expect(etape.height).toBeGreaterThan(cadre.height / 2);
+        // Une ligne seule ne défile pas : la zone tactile des abréviations
+        // dépassait de la ligne et faisait « déborder » toute étape.
         expect(classes).not.toMatch(/more-(above|below)/);
+        expect(defile).toBe(false);
       });
     }
 

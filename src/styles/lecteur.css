@@ -474,15 +474,20 @@ textarea.src-input {
 }
 .step-block > .step-body {
   /* Seule l'étape du lecteur défile : les outils réemploient `.step-body` pour
-     leurs résultats, sans zone à focaliser. Elle occupe tout le cadre, en
-     largeur comme en hauteur, et s'y centre ; `safe` garde le début d'une
-     étape trop longue lisible au lieu de le couper en haut. */
-  flex: 1 1 auto;
+     leurs résultats, sans zone à focaliser. Elle prend toute la largeur du
+     cadre ; en hauteur, elle suit son texte (la barre de progression vient
+     juste dessous, l'espace libre sous la barre) et ne défile que si elle
+     dépasse le cadre. */
+  flex: 0 1 auto;
   max-width: none;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
+  /* La zone tactile des abréviations (`.abbr`) dépasse la ligne d'environ
+     0,3 em : sans cette marge intérieure, toute étape « débordait » de
+     quelques pixels, qui peignaient une bande et faisaient défiler une seule
+     ligne. La marge négative la compense : le texte et la barre de
+     progression ne bougent pas. */
+  padding-block: 0.4em;
+  margin-block: -0.4em;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

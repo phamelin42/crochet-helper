@@ -95,10 +95,10 @@ for (const viewport of VIEWPORTS) {
       }
     }
 
-    test('page pleine, étape de 200 signes : l’étape défile dans son cadre, au clavier', async ({
+    test('page pleine, étape de 400 signes : l’étape défile dans son cadre, au clavier', async ({
       page,
     }) => {
-      await charger(page, rang(200), { taille: 'xl' });
+      await charger(page, rang(400), { taille: 'xl' });
       const etape = page.locator('.step-body');
 
       const { scrollable, tabindex } = await etape.evaluate((el) => ({
@@ -106,12 +106,45 @@ for (const viewport of VIEWPORTS) {
         tabindex: el.getAttribute('tabindex'),
       }));
 
-      expect(scrollable, 'A++ à 200 signes ne tient pas : la zone défile').toBe(true);
+      expect(scrollable, 'A++ à 400 signes ne tient pas : la zone défile').toBe(true);
       expect(tabindex).toBe('0');
       await etape.focus();
       await page.keyboard.press('PageDown');
       await expect.poll(() => etape.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      // Défilée jusqu'au bout : le fondu passe en haut, plus en bas.
+      await etape.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect(etape).toHaveClass(/more-above/);
+      await expect(etape).not.toHaveClass(/more-below/);
     });
+
+    /**
+     * L'étape occupe tout son cadre, en largeur comme en hauteur (barre de
+     * progression mise à part) : une étape courte flottait en haut d'un cadre
+     * vide, sous une bande peinte à la couleur du fond de page. Sans
+     * débordement, aucun fondu.
+     */
+    for (const mode of MODES) {
+      test(`page ${mode}, étape courte : le texte remplit le cadre, sans fondu`, async ({
+        page,
+      }) => {
+        await charger(page, rang(20), { mode });
+        const { cadre, etape, barre, classes } = await page.evaluate(() => {
+          const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          return {
+            cadre: box('.step-block'),
+            etape: box('.step-body'),
+            barre: box('.step-progress'),
+            classes: document.querySelector('.step-body')!.className,
+          };
+        });
+        expect(etape.width).toBeCloseTo(cadre.width, 0);
+        expect(etape.top).toBeCloseTo(cadre.top, 0);
+        // Sous l'étape, seulement la barre et sa marge, puis la réserve du bas.
+        expect(barre.top - etape.bottom).toBeLessThanOrEqual(16);
+        expect(etape.height).toBeGreaterThan(cadre.height / 2);
+        expect(classes).not.toMatch(/more-(above|below)/);
+      });
+    }
 
     /**
      * Une commande fait 48 px de côté au moins. Exemptés (WCAG 2.5.8) : un lien

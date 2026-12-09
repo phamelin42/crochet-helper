@@ -286,8 +286,21 @@ export class StepView {
 
   protected measureScroll(): void {
     const el = this.stepBody()?.nativeElement;
-    this.moreAbove.set(el !== undefined && el.scrollTop > 1);
-    this.moreBelow.set(el !== undefined && el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    if (!el) {
+      this.moreAbove.set(false);
+      this.moreBelow.set(false);
+      return;
+    }
+    // Un fondu annonce du texte à lire, donc une demi-ligne au moins : tant que
+    // la police de secours est affichée, ses glyphes dépassent la ligne de
+    // quelques pixels, et le chargement de la vraie police ne change la taille
+    // d'aucune boîte que le ResizeObserver pourrait voir.
+    const lineHeight = parseFloat(
+      el.ownerDocument.defaultView?.getComputedStyle(el).lineHeight ?? '',
+    );
+    const seuil = Number.isFinite(lineHeight) ? lineHeight / 2 : 1;
+    this.moreAbove.set(el.scrollTop > seuil);
+    this.moreBelow.set(el.scrollHeight - el.clientHeight - el.scrollTop > seuil);
   }
 
   private async mountChart(host: ViewContainerRef): Promise<void> {

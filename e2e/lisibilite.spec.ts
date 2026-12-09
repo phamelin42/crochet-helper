@@ -127,25 +127,26 @@ for (const viewport of VIEWPORTS) {
         page,
       }) => {
         await charger(page, rang(20), { mode });
-        const { cadre, etape, barre, classes, defile } = await page.evaluate(() => {
+        // Une ligne seule n'a aucun texte caché : ni fondu, ni défilement d'une
+        // demi-ligne ou plus (la zone tactile des abréviations et les glyphes de
+        // la police de secours faisaient « déborder » toute étape).
+        await expect(page.locator('.step-body')).not.toHaveClass(/more-(above|below)/);
+        const { cadre, etape, barre, defile } = await page.evaluate(() => {
           const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
           return {
             cadre: box('.step-block'),
             etape: box('.step-body'),
             barre: box('.step-progress'),
-            classes: document.querySelector('.step-body')!.className,
             defile: (() => {
               const el = document.querySelector('.step-body')!;
-              return el.scrollHeight > el.clientHeight + 1;
+              const ligne = parseFloat(getComputedStyle(el).lineHeight);
+              return el.scrollHeight - el.clientHeight > ligne / 2;
             })(),
           };
         });
         expect(etape.width).toBeCloseTo(cadre.width, 0);
         // Sous l'étape, seulement la barre et sa marge, puis la réserve du bas.
         expect(barre.top - etape.bottom).toBeLessThanOrEqual(16);
-        // Une ligne seule ne défile pas : la zone tactile des abréviations
-        // dépassait de la ligne et faisait « déborder » toute étape.
-        expect(classes).not.toMatch(/more-(above|below)/);
         expect(defile).toBe(false);
       });
     }

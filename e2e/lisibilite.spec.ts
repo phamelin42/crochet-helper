@@ -20,7 +20,7 @@ const MODES = ['pleine', 'complète'] as const;
 
 /** Un rang dont le corps fait exactement `n` signes. */
 function rang(n: number): string {
-  const filler = 'sc in each st around, '.repeat(20);
+  const filler = 'sc in each st around, '.repeat(40);
   return `Round 1: ${filler.slice(0, n).trimEnd()}`;
 }
 
@@ -95,10 +95,10 @@ for (const viewport of VIEWPORTS) {
       }
     }
 
-    test('page pleine, étape de 400 signes : l’étape défile dans son cadre, au clavier', async ({
+    test('page pleine, étape de 700 signes : l’étape défile dans son cadre, au clavier', async ({
       page,
     }) => {
-      await charger(page, rang(400), { taille: 'xl' });
+      await charger(page, rang(700), { taille: 'xl' });
       const etape = page.locator('.step-body');
 
       const { scrollable, tabindex } = await etape.evaluate((el) => ({
@@ -106,7 +106,7 @@ for (const viewport of VIEWPORTS) {
         tabindex: el.getAttribute('tabindex'),
       }));
 
-      expect(scrollable, 'A++ à 400 signes ne tient pas : la zone défile').toBe(true);
+      expect(scrollable, 'A++ à 700 signes ne tient pas : la zone défile').toBe(true);
       expect(tabindex).toBe('0');
       await etape.focus();
       await page.keyboard.press('PageDown');

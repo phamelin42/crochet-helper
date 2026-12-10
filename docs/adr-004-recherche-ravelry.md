@@ -221,9 +221,12 @@ d'accueil de Ravelry).
 ## CSP
 
 `img-src` reçoit `https://*.ravelrycache.com` et `https://*.ravelry.com` dans
-`vercel.json` et `netlify.toml` (`tools/check-csp.mjs` les compare). **Hôtes à
-confirmer** sur une vraie réponse. `connect-src` ne change pas : l'app n'appelle
-que `fil-ia.hamelinphilippe1.workers.dev`.
+`vercel.json` et `netlify.toml` (`tools/check-csp.mjs` les compare). Hôtes
+confirmés sur une vraie réponse (`images4-f-cdn.ravelrycache.com`, 10/12/2026).
+**`connect-src` les reçoit aussi** : le service worker récupère lui-même chaque
+image, sous `connect-src`. Sans eux, il répondait « 504 Gateway Timeout » et
+aucune photo ne s'affichait, même connectée (10/12/2026). `check-csp.mjs`
+exige désormais toute source distante d'`img-src` dans `connect-src`.
 
 ## Confidentialité
 

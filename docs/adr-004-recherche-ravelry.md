@@ -272,6 +272,13 @@ aucune photo**. Les photos (vignettes des cartes, photos de la fiche, galerie
   (`worker/wrangler.toml`). Liens : quatrième place de l'en-tête, pied de page
   (recherche et favoris), bouton de l'écran de fin. Pages `noIndex`, hors du
   sitemap. Pas d'onglet dans la barre du mode appli.
+- **Connexion** (10/12/2026) : application OAuth 2.1 « Pattern Reader » (n° 5254)
+  enregistrée chez Ravelry le 04/12, adresse de retour
+  `https://patternreader.com/ravelry-callback`, secrets `RAVELRY_OAUTH_ID` et
+  `RAVELRY_OAUTH_SECRET` posés sur le Worker ; `FIL_RAVELRY_CLIENT_ID` renseigné.
+  Le formulaire de Ravelry n'a pas de case de portée : le site demande
+  `offline_access` à la connexion. Le Worker se redéploie seul à chaque fusion
+  (Workers Builds de Cloudflare).
 
 ## Pour activer (Phil)
 

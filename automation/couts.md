@@ -372,3 +372,4 @@
 | 2026-12-09 | lot | 17 tours | 0.59 $ | fiche 65 |
 | 2026-12-09 | rapport | agent sauté | — | 6 visites sur 8 jours |
 | 2026-12-10 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
+| 2026-12-10 | rapport | agent sauté | — | 9 visites sur 8 jours |

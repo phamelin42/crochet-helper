@@ -4,12 +4,18 @@ import { simulerWorker, WORKER } from './ravelry-simule';
 /**
  * Le build livré : l'interrupteur de la recherche Ravelry est renseigné, en mode
  * « ouvert sans photos » (ADR-004, réponse de Ravelry du 01/12/2026), et la
- * connexion à Ravelry est indisponible (`FIL_RAVELRY_CLIENT_ID` vide, application
- * OAuth pas encore enregistrée). Les parcours complets, avec une connexion, sont
- * ceux de `recherche-ravelry.spec.ts` et `connexion-ravelry.spec.ts` (builds de test).
+ * connexion à Ravelry est disponible (`FIL_RAVELRY_CLIENT_ID` renseigné le 10/12/2026).
+ * Sans connexion : aucune photo, une invitation à se connecter pour les voir. Les
+ * parcours complets, avec une connexion, sont ceux de `recherche-ravelry.spec.ts` et
+ * `connexion-ravelry.spec.ts` (builds de test).
  */
 const RECHERCHE = { en: '/find-a-pattern', fr: '/fr/trouver-un-patron' } as const;
 const FAVORIS = { en: '/my-favorites', fr: '/fr/mes-favoris' } as const;
+const CONNECTER = { en: 'Connect with Ravelry', fr: 'Se connecter avec Ravelry' } as const;
+const INVITATION = {
+  en: 'Sign in with Ravelry to see the photos',
+  fr: 'Connectez-vous à Ravelry pour voir les photos',
+} as const;
 const PAGES = ['/', '/fr', '/my-projects', '/glossary', '/settings', '/privacy', '/fr/reglages'];
 
 async function prete(page: import('@playwright/test').Page, chemin: string): Promise<void> {
@@ -78,7 +84,7 @@ test('l’écran de fin propose de chercher un autre patron', async ({ page }) =
 });
 
 for (const langue of ['en', 'fr'] as const) {
-  test(`${langue} : la recherche fonctionne sans connexion, sans photo, sans bouton de connexion`, async ({
+  test(`${langue} : la recherche fonctionne sans connexion, sans photo, et invite à se connecter pour les voir`, async ({
     page,
   }) => {
     const worker = await simulerWorker(page);
@@ -88,9 +94,9 @@ for (const langue of ['en', 'fr'] as const) {
     await expect(page.locator('.pattern-card-media')).toHaveCount(0);
     await page.getByRole('link', { name: 'Petit sapin au crochet' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Petit sapin au crochet');
-    // Connexion indisponible : ni bouton ni phrase qui promet une connexion impossible.
-    await expect(page.getByRole('button', { name: /Ravelry/ })).toHaveCount(0);
-    await expect(page.getByText(/to see the photos|pour voir les photos/)).toHaveCount(0);
+    // Connexion disponible : l'invitation et le bouton sont là, les photos toujours pas.
+    await expect(page.getByText(INVITATION[langue])).toBeVisible();
+    await expect(page.getByRole('button', { name: CONNECTER[langue], exact: true })).toBeVisible();
     await expect(page.locator('main img')).toHaveCount(0);
     await expect(page.locator('#projects-title')).toHaveCount(0);
     expect(worker.images).toEqual([]);
@@ -103,7 +109,7 @@ test('mode appli : aucun onglet vers la recherche', async ({ page }) => {
   await expect(page.locator('fil-tab-bar a[href="/find-a-pattern"]')).toHaveCount(0);
 });
 
-test('la page de retour de Ravelry existe mais n’appelle rien : ni le Worker, ni Ravelry', async ({
+test('un retour de Ravelry sans départ est refusé sans rien appeler : ni le Worker, ni Ravelry', async ({
   page,
 }) => {
   const appels: string[] = [];
@@ -115,10 +121,10 @@ test('la page de retour de Ravelry existe mais n’appelle rien : ni le Worker, 
     appels.push(route.request().url());
     return route.abort();
   });
-  // Un faux retour : l'interrupteur éteint ne vérifie ni n'échange rien.
+  // Un faux retour (aucun state gardé par l'appareil) : refusé avant tout échange de code.
   await page.goto('/ravelry-callback?code=code-secret&state=state-secret');
   await page.locator('fil-root[data-ready]').waitFor({ state: 'attached' });
-  await expect(page.getByRole('alert')).toContainText('Connecting to Ravelry is not available');
+  await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   // L'adresse est nettoyée, rien n'est gardé.
   await expect(page).toHaveURL(/\/ravelry-callback$/);
@@ -149,13 +155,14 @@ test('aucun lien ne mène à la page de retour', async ({ page }) => {
   }
 });
 
-test('les réglages ne montrent pas de section Ravelry', async ({ page }) => {
-  for (const [chemin, titre] of [
-    ['/settings', 'Ravelry'],
-    ['/fr/reglages', 'Ravelry'],
+test('les réglages montrent la section Ravelry, avec le bouton de connexion', async ({ page }) => {
+  for (const [chemin, bouton] of [
+    ['/settings', CONNECTER.en],
+    ['/fr/reglages', CONNECTER.fr],
   ]) {
     await page.goto(chemin);
     await page.locator('fil-root[data-ready]').waitFor({ state: 'attached' });
-    await expect(page.getByRole('heading', { name: titre, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Ravelry', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: bouton, exact: true })).toBeVisible();
   }
 });

@@ -98,6 +98,27 @@ if (aiFormatUrl) {
   }
 }
 
+/**
+ * Une image distante passe par le service worker, qui la récupère lui-même :
+ * cette requête relève de `connect-src` (CSP servie avec `ngsw-worker.js`), pas
+ * d'`img-src`. Une source présente dans `img-src` seulement est refusée au
+ * service worker, qui répond alors « 504 Gateway Timeout » à la page : c'est ce
+ * qui a masqué toutes les photos Ravelry en production (10/12/2026), alors que
+ * les e2e, servis sans CSP, passaient.
+ */
+const directive = (nom) => (vercelCsp.match(new RegExp(`${nom}([^;]*)`))?.[1] ?? '').split(/\s+/);
+const connectSources = directive('connect-src');
+const imagesDistantes = directive('img-src').filter((s) => s.startsWith('https://'));
+const manquantes = imagesDistantes.filter((s) => !connectSources.includes(s));
+if (manquantes.length > 0) {
+  console.error(
+    `\nSources d'img-src absentes de connect-src : ${manquantes.join(', ')}.\n` +
+      `Le service worker récupère les images sous connect-src : sans elles, il répond 504\n` +
+      `et l'image ne s'affiche pas. Ajoute-les dans vercel.json ET netlify.toml, à l'identique.\n`,
+  );
+  process.exit(1);
+}
+
 /** `onload="…"`, `onclick="…"` : relèvent de `script-src`, pas de `style-src`. */
 const INLINE_HANDLER = /\son[a-z]+\s*=\s*["']/i;
 

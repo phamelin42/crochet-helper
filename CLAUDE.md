@@ -277,6 +277,10 @@ Chacun a été livré une fois puis corrigé. Vérifie-les avant de rendre une f
   dans `npm run build`), sinon le worker passe en mode dégradé et ne sert plus
   rien hors ligne. `tools/check-ngsw.mjs` le vérifie. Tester hors ligne en
   lisant `/ngsw/state` (« Driver state: NORMAL »), pas seulement le statut HTTP.
+- **Une image distante passe par le service worker, donc par `connect-src`** :
+  la mettre seulement dans `img-src` lui fait répondre « 504 Gateway Timeout ».
+  Toutes les photos Ravelry ont disparu en production (PR #182) alors que les
+  e2e, servis sans CSP, passaient. `tools/check-csp.mjs` le contrôle.
 - **Impression** : vérifier sur un vrai PDF (Chromium `page.pdf`), pas sur
   `innerText`, qui renvoie aussi le texte des éléments masqués.
 - **Un audit de contraste lancé pendant une transition lit des couleurs

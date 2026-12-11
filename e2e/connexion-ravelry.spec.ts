@@ -156,6 +156,12 @@ test('connexion complète : PKCE, state, jetons sur l’appareil, retour à la r
   // La recherche part avec le jeton de la lectrice, jamais sans.
   expect(compte.autorisations.length).toBeGreaterThan(0);
   expect(compte.autorisations.every((a) => a === `Bearer ${ACCESS_TOKEN}`)).toBe(true);
+  // Vignettes, photos de la fiche et ouvrages : aucune ne passe par le service worker, dont la
+  // CSP reste celle de son installation (photos en 504 sur un téléphone déjà équipé, 11/12/2026).
+  expect(compte.images.length).toBeGreaterThan(0);
+  for (const adresse of compte.images) {
+    expect(new URL(adresse).searchParams.get('ngsw-bypass'), adresse).toBe('true');
+  }
 });
 
 test('recherche, fiche et galerie des ouvrages, connectée', async ({ page }) => {

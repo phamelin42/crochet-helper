@@ -3,6 +3,7 @@ import {
   exchangeCode,
   getPattern,
   getProjects,
+  horsServiceWorker,
   refreshTokens,
   searchPatterns,
 } from './ravelry-client';
@@ -36,6 +37,14 @@ const FICHE = {
   lien: 'https://www.ravelry.com/patterns/library/sapin',
 };
 
+/** Ce que la page reçoit : chaque photo sort du service worker (voir `horsServiceWorker`). */
+const HORS = (url: string) => `${url}?ngsw-bypass=true`;
+const LISTE_RENDUE = {
+  ...LISTE,
+  patrons: LISTE.patrons.map((p) => ({ ...p, vignette: HORS(p.vignette) })),
+};
+const FICHE_RENDUE = { ...FICHE, photos: FICHE.photos.map(HORS) };
+
 function simuler(reponse: Response | Error | DOMException) {
   const fetchSimule = vi.fn(async (...args: [string, RequestInit?]) => {
     void args;
@@ -52,7 +61,7 @@ describe('searchPatterns', () => {
   it('appelle le Worker en GET, hors service worker, avec la demande encodée', async () => {
     const f = simuler(Response.json(LISTE));
     const r = await searchPatterns(BASE, { q: 'christmas tree & co', craft: 'crochet', page: 2 });
-    expect(r).toEqual({ ok: true, data: LISTE });
+    expect(r).toEqual({ ok: true, data: LISTE_RENDUE });
     const [url, init] = f.mock.calls[0];
     const u = new URL(url);
     expect(u.origin + u.pathname).toBe('https://fil-ia.example/ravelry/recherche');
@@ -118,7 +127,7 @@ describe('réponse sans photos (sans jeton de lectrice, fiche 64)', () => {
 describe('getPattern', () => {
   it('lit la fiche', async () => {
     const f = simuler(Response.json(FICHE));
-    expect(await getPattern(BASE, 1)).toEqual({ ok: true, data: FICHE });
+    expect(await getPattern(BASE, 1)).toEqual({ ok: true, data: FICHE_RENDUE });
     expect(new URL(f.mock.calls[0][0]).pathname).toBe('/ravelry/patron/1');
   });
 
@@ -262,7 +271,10 @@ describe('au nom de la lectrice connectée (fiche 62)', () => {
 
     it('demande la page avec le jeton et rend photo et lien', async () => {
       const f = simuler(Response.json(GALERIE));
-      expect(await getProjects(BASE, 7, 2, 'at')).toEqual({ ok: true, data: GALERIE });
+      expect(await getProjects(BASE, 7, 2, 'at')).toEqual({
+        ok: true,
+        data: { ...GALERIE, projets: GALERIE.projets.map((p) => ({ ...p, photo: HORS(p.photo) })) },
+      });
       const [url, init] = f.mock.calls[0];
       const u = new URL(url);
       expect(u.pathname).toBe('/ravelry/patron/7/projets');
@@ -354,5 +366,66 @@ describe('au nom de la lectrice connectée (fiche 62)', () => {
       simuler(Response.json({ raison: 'session-expiree' }, { status: 401 }));
       expect(await refreshTokens(BASE, 'rt')).toEqual({ ok: false, raison: 'session-expiree' });
     });
+  });
+});
+
+describe('photos hors du service worker (téléphone de Phil, 11/12/2026)', () => {
+  // Un service worker installé avant l'ouverture de `connect-src` aux hôtes de Ravelry garde
+  // son ancienne CSP : chaque photo qu'il récupère devient un 504. Toute photo rendue à la page
+  // porte donc `ngsw-bypass`, quelle que soit la route qui l'apporte.
+  const PHOTO = 'https://images4-f-cdn.ravelrycache.com/uploads/x/1/hat_small_best_fit.jpg';
+  const formes: [string, () => Promise<readonly string[]>][] = [
+    [
+      'la vignette d’un résultat',
+      async () => {
+        simuler(Response.json({ ...LISTE, patrons: [{ ...LISTE.patrons[0], vignette: PHOTO }] }));
+        const r = await searchPatterns(BASE, { q: 'hat', craft: 'crochet', page: 1 });
+        return r.ok ? r.data.patrons.map((p) => p.vignette ?? '') : [];
+      },
+    ],
+    [
+      'les photos d’une fiche',
+      async () => {
+        simuler(Response.json({ ...FICHE, photos: [PHOTO, `${PHOTO}?v=2`] }));
+        const r = await getPattern(BASE, 1);
+        return r.ok ? [...(r.data.photos ?? [])] : [];
+      },
+    ],
+    [
+      'la photo d’un ouvrage de la galerie',
+      async () => {
+        simuler(
+          Response.json({
+            projets: [{ photo: PHOTO, lien: 'https://www.ravelry.com/projects/a/b' }],
+            page: 1,
+            pages: 1,
+          }),
+        );
+        const r = await getProjects(BASE, 1, 1, 'at');
+        return r.ok ? r.data.projets.map((p) => p.photo) : [];
+      },
+    ],
+  ];
+
+  it.each(formes)('%s porte ngsw-bypass', async (_nom, lire) => {
+    const adresses = await lire();
+    expect(adresses.length).toBeGreaterThan(0);
+    for (const a of adresses) {
+      const u = new URL(a);
+      expect(u.searchParams.getAll('ngsw-bypass')).toEqual(['true']);
+      expect(u.origin + u.pathname).toBe(new URL(PHOTO).origin + new URL(PHOTO).pathname);
+    }
+  });
+
+  it('garde les paramètres d’origine et ne double pas un ngsw-bypass déjà là', () => {
+    expect(new URL(horsServiceWorker(`${PHOTO}?v=2`)).searchParams.get('v')).toBe('2');
+    const deja = `${PHOTO}?ngsw-bypass=true`;
+    expect(horsServiceWorker(deja)).toBe(deja);
+  });
+
+  it('une liste sans vignette reste sans vignette', async () => {
+    simuler(Response.json({ ...LISTE, patrons: [{ ...LISTE.patrons[0], vignette: null }] }));
+    const r = await searchPatterns(BASE, { q: 'hat', craft: 'crochet', page: 1 });
+    expect(r.ok && r.data.patrons[0].vignette).toBeNull();
   });
 });

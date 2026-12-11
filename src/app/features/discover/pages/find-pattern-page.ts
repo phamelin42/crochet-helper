@@ -27,6 +27,7 @@ import { SearchField } from '../../../shared/ui/search-field/search-field';
 import { Segmented, SegmentedOption } from '../../../shared/ui/segmented/segmented';
 import { PatternDetail } from '../components/pattern-detail';
 import { RavelryLogin } from '../components/ravelry-login';
+import { PhotosPrompt } from '../components/photos-prompt';
 import { RavelryNote } from '../components/ravelry-note';
 import { CONNECT_COPY } from '../data/connect-copy';
 import { DISCOVER_COPY } from '../data/discover-copy';
@@ -47,6 +48,7 @@ const ID = /^[1-9]\d{0,9}$/;
     Button,
     PatternCard,
     PatternDetail,
+    PhotosPrompt,
     RavelryConnection,
     RavelryLogin,
     RavelryNote,
@@ -104,6 +106,7 @@ const ID = /^[1-9]\d{0,9}$/;
             (submitted)="onSearch($event)"
           />
           <p class="hint">{{ c.tip }}</p>
+          <fil-photos-prompt />
           @if (needTerm()) {
             <p role="alert" class="discover-alert">{{ c.needTerm }}</p>
           }

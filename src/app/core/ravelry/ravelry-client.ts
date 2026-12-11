@@ -150,6 +150,24 @@ async function appeler<T>(
   };
 }
 
+/**
+ * Une photo de Ravelry ne passe pas par le service worker. Il la récupérerait sous la CSP
+ * figée à son installation, et le navigateur ne le réinstalle que si les octets de
+ * `ngsw-worker.js` changent : un appareil installé avant l'ouverture de `connect-src` aux hôtes
+ * de Ravelry recevait un 504 pour chaque photo (téléphone de Phil, 11/12/2026). Hors du worker,
+ * l'image relève d'`img-src`, quel que soit le worker en place. Le CDN ignore ce paramètre.
+ */
+export function horsServiceWorker(url: string): string {
+  const u = new URL(url);
+  if (u.searchParams.has('ngsw-bypass')) return url;
+  u.searchParams.set('ngsw-bypass', 'true');
+  return u.toString();
+}
+
+function transformer<T>(resultat: RavelryResult<T>, f: (data: T) => T): RavelryResult<T> {
+  return resultat.ok ? { ok: true, data: f(resultat.data) } : resultat;
+}
+
 export function searchPatterns(
   base: string,
   demande: { q: string; craft: 'crochet' | 'knitting'; page: number },
@@ -163,6 +181,13 @@ export function searchPatterns(
     }),
     liste,
     { auth },
+  ).then((r) =>
+    transformer(r, (d) => ({
+      ...d,
+      patrons: d.patrons.map((p) =>
+        typeof p.vignette === 'string' ? { ...p, vignette: horsServiceWorker(p.vignette) } : p,
+      ),
+    })),
   );
 }
 
@@ -171,7 +196,11 @@ export function getPattern(
   id: number,
   auth?: string | null,
 ): Promise<RavelryResult<RavelryDetail>> {
-  return appeler(adresse(base, `/patron/${id}`), fiche, { auth });
+  return appeler(adresse(base, `/patron/${id}`), fiche, { auth }).then((r) =>
+    transformer(r, (d) =>
+      d.photos === undefined ? d : { ...d, photos: d.photos.map(horsServiceWorker) },
+    ),
+  );
 }
 
 const PREFIXE_PROJET = 'https://www.ravelry.com/projects/';
@@ -201,7 +230,14 @@ export function getProjects(
   page: number,
   auth: string,
 ): Promise<RavelryResult<RavelryProjects>> {
-  return appeler(adresse(base, `/patron/${id}/projets`, { page: String(page) }), galerie, { auth });
+  return appeler(adresse(base, `/patron/${id}/projets`, { page: String(page) }), galerie, {
+    auth,
+  }).then((r) =>
+    transformer(r, (d) => ({
+      ...d,
+      projets: d.projets.map((p) => ({ ...p, photo: horsServiceWorker(p.photo) })),
+    })),
+  );
 }
 
 /** Au plus 4096 caractères de jeton d'accès, 2048 de rafraîchissement : les bornes du Worker. */

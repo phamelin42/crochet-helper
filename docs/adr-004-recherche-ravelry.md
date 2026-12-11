@@ -228,6 +228,14 @@ image, sous `connect-src`. Sans eux, il répondait « 504 Gateway Timeout » et
 aucune photo ne s'affichait, même connectée (10/12/2026). `check-csp.mjs`
 exige désormais toute source distante d'`img-src` dans `connect-src`.
 
+Cela ne valait que pour un service worker installé après ce changement : sa CSP est
+figée à l'installation, et `ngsw-worker.js` garde ses octets d'une version à l'autre,
+donc le navigateur ne le réinstalle pas. Sur un téléphone déjà équipé, les photos
+restaient en 504 (11/12/2026). Depuis, le client ajoute `ngsw-bypass=true` à chaque
+adresse de photo (vignette, fiche, ouvrages) : le service worker la laisse passer,
+la page la charge sous `img-src`. Le CDN de Ravelry ignore ce paramètre (même image,
+mêmes octets).
+
 ## Confidentialité
 
 Le terme cherché passe par notre Worker puis par Ravelry, **sans être conservé**

@@ -65,7 +65,7 @@ test('recherche, fiche, favori, liste hors ligne, retrait confirmé', async ({ p
 
   await expect(page).toHaveURL(/\?q=christmas(%20|\+)tree&craft=crochet$/);
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(3);
-  await expect(page.getByRole('status').first()).toContainText('3 free patterns shown.');
+  await expect(page.locator('.discover-status')).toContainText('3 free patterns shown.');
   await expect(page.getByText('Free', { exact: true })).toHaveCount(3);
   // Sans connexion à Ravelry : aucune image, aucune place vide réservée, aucune requête de photo.
   await expect(page.locator('.pattern-card-media')).toHaveCount(0);

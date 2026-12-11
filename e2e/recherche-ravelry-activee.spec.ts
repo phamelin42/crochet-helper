@@ -104,6 +104,18 @@ for (const langue of ['en', 'fr'] as const) {
   });
 }
 
+for (const langue of ['en', 'fr'] as const) {
+  test(`${langue} : dès l’arrivée sur la recherche, avant toute demande, on peut se connecter à Ravelry`, async ({
+    page,
+  }) => {
+    const worker = await simulerWorker(page);
+    await prete(page, RECHERCHE[langue]);
+    await expect(page.getByText(INVITATION[langue])).toBeVisible();
+    await expect(page.getByRole('button', { name: CONNECTER[langue], exact: true })).toBeVisible();
+    expect(worker.appels).toEqual([]);
+  });
+}
+
 test('mode appli : aucun onglet vers la recherche', async ({ page }) => {
   await prete(page, '/');
   await expect(page.locator('fil-tab-bar a[href="/find-a-pattern"]')).toHaveCount(0);

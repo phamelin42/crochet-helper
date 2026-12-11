@@ -280,7 +280,13 @@ Chacun a été livré une fois puis corrigé. Vérifie-les avant de rendre une f
 - **Une image distante passe par le service worker, donc par `connect-src`** :
   la mettre seulement dans `img-src` lui fait répondre « 504 Gateway Timeout ».
   Toutes les photos Ravelry ont disparu en production (PR #182) alors que les
-  e2e, servis sans CSP, passaient. `tools/check-csp.mjs` le contrôle.
+  e2e, servis sans CSP, passaient. `tools/check-csp.mjs` le contrôle. Mais
+  ouvrir `connect-src` ne suffit pas : la CSP d'un service worker est figée à
+  son installation, et le navigateur ne le réinstalle que si `ngsw-worker.js`
+  change d'octets (jamais d'une version à l'autre de notre code). Les téléphones
+  déjà équipés gardaient le 504 (11/12). Une image tierce porte donc
+  `ngsw-bypass` (`horsServiceWorker`, `core/ravelry/ravelry-client.ts`), et un
+  essai de correctif se fait sur un navigateur qui a déjà le worker, pas neuf.
 - **Impression** : vérifier sur un vrai PDF (Chromium `page.pdf`), pas sur
   `innerText`, qui renvoie aussi le texte des éléments masqués.
 - **Un audit de contraste lancé pendant une transition lit des couleurs

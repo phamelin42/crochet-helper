@@ -385,3 +385,4 @@
 | 2026-12-14 | rapport | agent sauté | — | 19 visites sur 8 jours |
 | 2026-12-14 | hebdo | 6 tours | 0.15 $ | 18 visites, 0 fiches en attente |
 | 2026-12-15 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
+| 2026-12-15 | rapport | agent sauté | — | 21 visites sur 8 jours |

@@ -389,3 +389,4 @@
 | 2026-12-16 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-16 | rapport | agent sauté | — | 22 visites sur 8 jours |
 | 2026-12-16 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
+| 2026-12-17 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |

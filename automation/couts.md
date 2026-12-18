@@ -394,3 +394,4 @@
 | 2026-12-17 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-17 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-17 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
+| 2026-12-18 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |

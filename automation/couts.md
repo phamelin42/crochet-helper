@@ -442,3 +442,4 @@
 | 2026-12-27 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-28 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-28 | rapport | agent sauté | — | 93 visites sur 8 jours |
+| 2026-12-28 | hebdo | 15 tours | 0.34 $ | 89 visites, 0 fiches en attente |

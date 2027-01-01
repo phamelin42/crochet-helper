@@ -456,3 +456,4 @@
 | 2026-12-31 | rapport | agent sauté | — | 98 visites sur 8 jours |
 | 2026-12-31 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2026-12-31 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
+| 2027-01-01 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |

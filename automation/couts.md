@@ -462,3 +462,4 @@
 | 2027-01-01 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2027-01-02 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
 | 2027-01-02 | rapport | agent sauté | — | 99 visites sur 8 jours |
+| 2027-01-02 | lot | agent sauté | — | aucune fiche « À faire » sans branche ouverte |
